@@ -1,6 +1,24 @@
-# GAPCORE v2: estrutura inicial (sem implementação)
+# GAPCORE — Site institucional
 
-Criada em 2026-12-16. **Nenhuma página da nova landing existe ainda.** Esta pasta só organiza o terreno.
+Landing page da GAPCORE — tecnologia, automação e presença digital — construída em **Astro + TypeScript**.
+
+- 🤖 **Hero cinematográfico** — robô em vídeo pré-renderizado, sincronizado com o scroll
+- ⚙️ **CoreFlow** — automação, inteligência artificial e CRM
+- 🎬 **CoreMedia** — experiência audiovisual própria, com motor de frames dedicado
+- 🌌 **Universo GAPCORE** — mundo 3D navegável (Three.js)
+- 🧩 **GAPCORE Platform** — a plataforma própria, apresentada dentro do site
+- ♿ **Performance adaptativa** e `prefers-reduced-motion` respeitado em toda animação
+
+```bash
+cd app
+npm install
+npm run dev       # http://localhost:4321
+npm run build
+```
+
+## Histórico do planejamento
+
+Notas de arquitetura de quando a estrutura ainda estava vazia (2026-12-16) — mantidas como registro.
 
 ```
 gapcore-v2/
