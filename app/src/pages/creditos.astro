@@ -1,0 +1,68 @@
+---
+// Dados geográficos entram na Fase 5. Revisão final na Fase 7.
+// Fase 5.5: componentes da camada visual, cada um no mesmo nível de certeza do material de origem (docs/CAMADA_VISUAL.md).
+import Base from '../layouts/Base.astro';
+const itens = [
+  {
+    nome: 'Particle Agent',
+    detalhe: 'figura de partículas do início da página, de Ahmed Raza (@movin), licença MIT',
+    href: '/licenses/LICENSE-particle-agent.txt',
+  },
+  {
+    nome: 'Scroll Gradient Reveal',
+    detalhe: 'base da luz violeta das transições, de Cycloto (cycloto.com), licença MIT',
+    href: '/licenses/LICENSE-scroll-gradient-reveal.txt',
+  },
+  {
+    nome: 'Warp Carousel',
+    detalhe: 'carrossel das frentes de serviço, de Louis Studios (@louisstudios), licença MIT',
+    href: '/licenses/LICENSE-warp-carousel.txt',
+  },
+  {
+    nome: 'Revelação da Marca em Vidro',
+    detalhe:
+      'símbolo em vidro do Contato: shader e timeline portados de zanwei/glass-icon-reveal, licença MIT declarada no material de origem (titular do copyright não informado no material); invólucro do 21st.dev ("Liquid Glass Logo Reveal") sem licença informada',
+    href: '/licenses/LICENSE-glass-icon-reveal.txt',
+  },
+  {
+    nome: 'Campo de Luz',
+    detalhe: 'fundo de Soluções e do Contato, adaptado do componente "Shader Animation" do 21st.dev; autor e licença não informados no material de origem',
+  },
+  {
+    nome: 'Palco em Perspectiva',
+    detalhe:
+      'entrada da tela da Platform, técnica do componente "Container Scroll Animation" do 21st.dev; licença não informada; origem provável ui.aceternity.com (não confirmada)',
+  },
+  {
+    nome: 'Camadas de Profundidade',
+    detalhe: 'parallax de Soluções e do World, técnica do componente "Parallax Scrolling" do 21st.dev, que credita "Resource by Osmo" (osmo.supply); licença não informada; sem as imagens originais',
+  },
+  {
+    nome: 'Convergência Tipográfica',
+    detalhe: 'títulos que se formam letra por letra, técnica do componente "Text Scroll" (Skiper31) do 21st.dev; autor e licença não informados no material de origem',
+  },
+  { nome: 'Astro', detalhe: 'framework do site, licença MIT' },
+  { nome: 'React', detalhe: 'ilhas interativas (Campo de Luz, Vidro, Palco em Perspectiva), de Meta Platforms, licença MIT' },
+  { nome: 'Framer Motion', detalhe: 'animações das ilhas React, licença MIT' },
+  { nome: 'three.js', detalhe: 'Campo de Luz e globo do World em WebGL, licença MIT' },
+  { nome: 'GSAP', detalhe: 'animações (ScrollTrigger, SplitText), licença GreenSock Standard "no charge"' },
+  { nome: 'Lenis', detalhe: 'rolagem suave, de darkroom.engineering, licença MIT' },
+  { nome: 'Inter', detalhe: 'tipografia de Rasmus Andersson, SIL Open Font License 1.1' },
+];
+---
+
+<Base title="Créditos e licenças | GAPCORE">
+  <section class="section">
+    <div class="container" style="max-width:48rem; display:grid; gap:var(--s-6);">
+      <h1 style="font-size:var(--fs-h2); letter-spacing:var(--tracking-title);">Créditos e licenças</h1>
+      <ul style="display:grid; gap:var(--s-3); padding-left:1.2em; color:var(--c-text-2);">
+        {itens.map((i) => (
+          <li>
+            <strong style="color:var(--c-text);">{i.nome}</strong>: {i.detalhe}
+            {'href' in i && i.href && <> (<a href={i.href} style="text-decoration:underline;">texto da licença</a>)</>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>

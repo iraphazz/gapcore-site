@@ -1,0 +1,53 @@
+/* Contato (Fase 5.5): continua o preto violáceo (--c-after) e o Campo de Luz parte dele (--lf-bg). */
+.contato {
+  --lf-bg: var(--c-after);
+  position: relative;
+  padding-block: 0;
+  isolation: isolate;
+  text-align: center;
+  background: var(--c-after);
+}
+.contato__palco {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding-block: calc(var(--header-h) + var(--s-6)) var(--s-9);
+  overflow: hidden;
+}
+/* Com movimento: a seção ganha altura e o palco fica preso enquanto o vidro se forma. */
+.motion:not(.is-reduced) .contato { min-height: 210svh; }
+.motion:not(.is-reduced) .contato__palco { position: sticky; top: 0; height: 100svh; min-height: 0; }
+
+.contato__campo { position: absolute; inset: 0; z-index: -1; }
+.contato__inner { position: relative; display: grid; justify-items: center; gap: var(--s-5); }
+/* Película de legibilidade atrás da chamada (AA sobre o shader), sem caixa. */
+.contato__inner::before {
+  content: '';
+  position: absolute;
+  inset: 30% -10% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+  pointer-events: none;
+}
+/* Desktop: vidro (min(60vmin, 520px), tamanho da especificação) à esquerda, chamada à direita. */
+.contato__grade { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-9); align-items: center; }
+.contato__grade .contato__inner { justify-items: start; text-align: start; }
+.contato__eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--c-violet-light);
+}
+.contato__titulo {
+  font-size: var(--fs-display);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+}
+.contato__texto { max-width: 36rem; font-size: var(--fs-lead); font-weight: var(--fw-light); color: var(--c-text-2); }
+
+@media (max-width: 1023px) {
+  .contato__grade { grid-template-columns: 1fr; justify-items: center; gap: var(--s-4); }
+  .contato__grade .contato__inner { justify-items: center; text-align: center; }
+}

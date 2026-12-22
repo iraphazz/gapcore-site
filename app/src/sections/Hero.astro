@@ -1,0 +1,53 @@
+---
+import '../styles/sections/hero.css';
+import Button from '../components/Button.astro';
+import MagneticButton from '../components/MagneticButton.astro';
+import SectionHeading from '../components/SectionHeading.astro';
+import { hero, whatsappUrl } from '../content/site';
+import { solucoes } from '../content/servicos';
+---
+
+<!--
+  Hero → Soluções (diretriz visual, seção 4): este bloco fica fixo (pin) enquanto a luz violeta nasce sob a figura.
+  Sem JS ou com movimento reduzido não há pin: a abertura de Soluções aparece abaixo do Hero, já na cor final.
+-->
+<div class="hero-pin" data-hero-pin>
+<section class="hero" id="inicio" aria-labelledby="hero-title">
+  <!-- Luz (engine/light/light-reveal.ts). Em repouso fica escondida: o fundo continua preto puro. -->
+  <canvas class="hero__light" aria-hidden="true" data-light-canvas></canvas>
+
+  <!-- Figura de partículas: poster estático (gerado pelo motor, tools/poster) e, por cima, o canvas (engine/particles/hero-figure.ts) -->
+  <div class="hero__stage" aria-hidden="true" data-hero-stage>
+    <img
+      class="hero__poster"
+      src="/media/hero/figura-poster-960.webp"
+      srcset="/media/hero/figura-poster-480.webp 480w, /media/hero/figura-poster-960.webp 960w"
+      sizes="(max-width: 767px) 95vw, 48vw"
+      width="960"
+      height="960"
+      alt=""
+      fetchpriority="high"
+      decoding="async"
+    />
+  </div>
+
+  <div class="hero__content container">
+    <div class="hero__text">
+      <p class="hero__badge">{hero.selo}</p>
+      <h1 id="hero-title" class="hero__title">{hero.titulo}</h1>
+      <p class="hero__lead">{hero.proposta}</p>
+      <div class="hero__ctas">
+        <MagneticButton href={whatsappUrl()} external data-cta="whatsapp" data-figure-listen>{hero.ctaPrincipal}</MagneticButton>
+        <Button href="#solucoes" variant="ghost" data-figure-listen>{hero.ctaSecundario}</Button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Abertura de Soluções: o "depois" da transição. O h2 rotula a seção de Soluções logo abaixo. -->
+<div class="solucoes-abertura" id="solucoes" data-hero-after>
+  <div class="container">
+    <SectionHeading id="solucoes-title" eyebrow="Serviços" title={solucoes.titulo} lead={solucoes.lead} align="center" reveal={false} />
+  </div>
+</div>
+</div>

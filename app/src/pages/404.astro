@@ -1,0 +1,15 @@
+---
+// Fase 7: figura no estado `error`.
+import Base from '../layouts/Base.astro';
+import Button from '../components/Button.astro';
+---
+
+<Base title="Página não encontrada | GAPCORE" noindex>
+  <section class="section" style="min-height:80svh; display:grid; place-items:center; text-align:center;">
+    <div class="container" style="display:grid; justify-items:center; gap:var(--s-5);">
+      <p style="color:var(--c-violet-light); font-weight:var(--fw-semibold); letter-spacing:var(--tracking-eyebrow);">404</p>
+      <h1 style="font-size:var(--fs-h2); letter-spacing:var(--tracking-title);">Página não encontrada.</h1>
+      <Button href="/" variant="ghost">Voltar ao início</Button>
+    </div>
+  </section>
+</Base>

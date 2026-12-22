@@ -1,0 +1,31 @@
+/* Campo de Luz: o gradiente CSS fica sempre por baixo (HTML do servidor, B3, sem WebGL, movimento reduzido). */
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* --lf-bg vem da seção (padrão: preto) */
+  background: var(--lf-bg, var(--c-black));
+  pointer-events: none;
+}
+.field canvas { z-index: 1; image-rendering: auto; }
+/* Anéis concêntricos discretos + brilho central: o equivalente estático do shader. */
+.fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 46% at 50% 52%, color-mix(in srgb, var(--lf-tint) 34%, transparent), transparent 70%),
+    repeating-radial-gradient(circle at 50% 52%, transparent 0 46px, color-mix(in srgb, var(--lf-tint) 12%, transparent) 47px 48px),
+    radial-gradient(80% 80% at 50% 50%, color-mix(in srgb, var(--lf-tint) 10%, transparent), var(--lf-bg, var(--c-black)) 78%);
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 52%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(70% 70% at 50% 52%, #000 35%, transparent 80%);
+  transition: background var(--d-slow) var(--ease-soft);
+}
+/* Com o WebGL ativo, o canvas cobre o gradiente; ao ceder a vaga (gl-budget), o canvas some e o gradiente volta. */
+.fallbackOn canvas { visibility: hidden; }
+/* Película de legibilidade: o texto por cima mantém contraste AA. */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(120% 90% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.55));
+}

@@ -1,0 +1,685 @@
+GAPCORE V2: FASE 5.5, CAMADA VISUAL IMERSIVA (componentes do 21st.dev)
+Prompt de execução autônoma para o Claude Code
+Diretório de trabalho: C:\Users\rapha\Downloads\Gapcorev2
+Projeto: gapcore-v2\app (Astro 7.5.2 + TypeScript strict)
+
+======================================================================
+0. CONTEXTO E POSIÇÃO NO CRONOGRAMA
+======================================================================
+
+O cronograma oficial está em gapcore-v2\docs\PROMPT_CLAUDE_CODE_LANDING.md, seção 14.
+
+Fases já concluídas:
+  - Fase 1: Base
+  - Fase 2: Hero (Particle Agent)
+  - Fase 3: Soluções (Warp Carousel)
+  - Fase 4: GAPCORE Platform
+  - Fase 5: GAPCORE World (app\src\engine\world\globe.ts, world-stage.ts e sections\World.astro já existem)
+
+A próxima fase principal é a FASE 6 (Projetos, Processo, Sobre, Contato e Universo).
+
+Esta tarefa é uma fase intermediária, a FASE 5.5. Ela deve ser concluída inteira ANTES da Fase 6. Esta tarefa NÃO inicia a Fase 6: não escreva textos novos de Processo ou Sobre e não decida o formulário. Essas são as Decisões 4 e 5, que continuam pendentes.
+
+Objetivo: transformar a GAPCORE V2 numa experiência contínua, cinematográfica, em tela cheia (edge-to-edge), construída em torno de:
+  - movimento, profundidade, luz, tipografia e transições;
+  - 5 componentes novos do 21st.dev, adaptados à identidade GAPCORE (não copiados).
+
+Referência estética: "não uma coleção de componentes do 21st.dev". Cada seção é um ambiente visual próprio, dentro do mesmo universo.
+
+======================================================================
+1. MODO DE EXECUÇÃO: AUTÔNOMO
+======================================================================
+
+- Execute TODAS as etapas da seção 9, em ordem, sem parar para pedir aprovação, confirmação ou verificação ao dono entre as etapas.
+- Tome decisões técnicas coerentes com este documento. Registre cada uma em gapcore-v2\app\docs\CAMADA_VISUAL.md (crie o arquivo), com o motivo.
+- Se encontrar um impedimento, tente resolvê-lo tecnicamente (outra abordagem, fallback, ajuste de versão) antes de considerá-lo bloqueio.
+- Só pare antes do fim diante de um bloqueio real que não tenha solução técnica sem violar as regras da seção 2. Nesse caso, deixe o projeto compilando, registre o bloqueio em CAMADA_VISUAL.md e siga com as etapas que não dependem dele.
+- Ao final, entregue o relatório da seção 12.
+
+======================================================================
+2. REGRAS PERMANENTES DO DONO (inegociáveis)
+======================================================================
+
+1.  Nada de commit, push, deploy ou publicação.
+2.  Backup antes de alterar. Antes da primeira modificação, copie gapcore-v2\app (sem node_modules, dist e .astro) para Gapcorev2\backup-pre-camada-visual\. Nunca sobrescreva backups existentes (backup-pre-landing-fase2/3/4, backup-pre-hero-sem-violeta) nem a pasta legado\.
+3.  Servidor de desenvolvimento sempre na porta 4321. NUNCA use a porta 5500.
+4.  Sem tela de carregamento (loading screen). O conteúdo precisa estar visível antes do JavaScript.
+5.  Nunca altere nem regenere os vídeos originais.
+6.  Não use créditos do Higgsfield nem outra geração paga. Nenhum fallback pago.
+7.  Não invente conteúdo: nada de métricas, resultados, clientes, depoimentos, funcionalidades, serviços ou integrações. Use só o que está em app\src\content\*.ts e nos documentos do projeto.
+8.  Não substitua capturas ou interfaces reais da Platform e do World por telas fictícias.
+9.  Nomenclatura comercial:
+      - CoreFlow, CoreMedia, Desenvolvimento Web, Tráfego Pago, GAPCORE Platform, GAPCORE World.
+      - GAPCORE MAX e CoreSocial estão DESCARTADOS (não use gapcoremax.png).
+      - Desenvolvimento Web é contratação personalizada.
+      - Tráfego Pago não está incluído automaticamente nos serviços.
+      - CoreFlow NÃO é a GAPCORE Platform.
+10. Em Python, use "py", nunca "python".
+11. Não modifique PRODUCT.md. Mantenha GapCode-main intacto. Não modifique experiences\, legado\, platform-local\ nem gapcore-v2\referencias\.
+12. Não faça auditoria geral do projeto. Leia só os arquivos relevantes para esta tarefa.
+
+======================================================================
+3. COMPONENTES JÁ APROVADOS: PRESERVAÇÃO OBRIGATÓRIA
+======================================================================
+
+Não substitua, não reescreva e não remova comportamentos destes componentes.
+
+  - PARTICLE AGENT (Hero)
+      Arquivos: app\src\engine\particles\* (motor, estados, quality B1/B2/B3, framing).
+      Continua protagonista do Hero.
+
+  - WARP CAROUSEL (Soluções)
+      Arquivos: app\src\engine\warp\warp-carousel.ts, cards.ts, CORRECOES.md.
+      Mantenha a navegação, o WebGL2 com fallback Canvas 2D e os comportamentos.
+      Pode ser envolvido por composição nova, mas não alterado por dentro.
+      Se precisar de um evento de "serviço ativo" que ainda não existe, crie um ADAPTADOR em solucoes.ts que leia o estado público já exposto. Não edite o motor.
+
+  - SCROLL GRADIENT REVEAL (luz)
+      Arquivos: app\src\engine\light\light-reveal.ts, hero-transition.ts, presets.ts, events.ts.
+      Preserve o efeito. Ele é a referência de linguagem para a continuidade entre seções.
+      Não repita o mesmo efeito em todas as seções.
+
+  - Também ficam intactos:
+      - engine\frames (worker de quadros);
+      - a experiência CoreMedia 2K;
+      - o Universo legado (seção independente);
+      - os dados OSM e a atribuição do World.
+
+======================================================================
+4. MATERIAIS DE REFERÊNCIA (leia antes de implementar)
+======================================================================
+
+Prompts e códigos originais, completos, em:
+  gapcore-v2\referencias\21st-dev\
+    LEIA-ME.md                      (índice e avisos sobre cada original)
+    SHA256.txt
+    warp-carousel.txt               (já portado)
+    scroll-gradient-reveal.txt      (já portado)
+    liquid-glass-logo-reveal.txt    (implementar)
+    shader-animation.txt            (implementar)
+    container-scroll-animation.txt  (implementar)
+    parallax-scrolling.txt          (implementar)
+    text-scroll-animation.txt       (implementar)
+
+Use os originais como referência TÉCNICA:
+  - shaders, parâmetros, curvas, timeline, propriedades e comportamento.
+
+NÃO:
+  - copie a estética literalmente;
+  - use as imagens, os logotipos nem as marcas dos exemplos.
+
+Licenças e créditos: NÃO presuma que todos os componentes têm a mesma licença.
+ANTES de portar cada componente, confira a licença no próprio material original e nos registros já existentes:
+  - Warp Carousel: Louis Studios, MIT (ver gapcore-v2\lab\warp-carousel\ORIGEM.md). Já portado.
+  - Scroll Gradient Reveal: Cycloto, MIT (ver o ORIGEM do lab correspondente, se existir, e o original). Já portado.
+  - Liquid Glass Logo Reveal: o próprio código declara que o shader e a timeline foram portados de zanwei/glass-icon-reveal (MIT), com link. Preserve esse aviso e o link. A licença do invólucro do 21st.dev não está declarada no material.
+  - Shader Animation: o material não declara licença nem autor.
+  - Container Scroll Animation: o material não declara licença; a imagem do demo aponta para ui.aceternity.com (origem provável, NÃO confirmada).
+  - Parallax Scrolling: o demo credita "Resource by Osmo" (osmo.supply); o material não declara licença.
+  - Text Scroll Animation: o material não declara licença (nome do componente: Skiper31).
+
+Procedimento para cada componente:
+  1. Leia o original inteiro em busca de licença, autor, link e avisos obrigatórios.
+  2. Licença declarada (por exemplo, MIT):
+       - mantenha o aviso /*! ... */ exigido no topo do arquivo portado (o astro.config já preserva comentários legais);
+       - inclua o nome da licença, o autor e o link;
+       - inclua o texto da licença quando ela exigir.
+  3. Licença NÃO declarada:
+       - NÃO escreva "MIT" nem outra licença presumida;
+       - registre "licença não informada no material de origem";
+       - credite autor e origem só no que o material comprova (por exemplo, "Resource by Osmo");
+       - limite-se a reimplementar a técnica com código e material próprios, sem copiar assets;
+       - aponte o caso como pendência de verificação no relatório final (seção 12).
+  4. Registre cada componente em CAMADA_VISUAL.md (tabela: componente, autor, origem, licença confirmada ou não, aviso preservado) e em app\src\pages\creditos.astro, com o mesmo nível de certeza.
+  5. Nunca transforme uma origem provável em atribuição afirmada.
+
+Identidade:
+  - Base: preto profundo.
+  - Tipografia e partículas: branco.
+  - Luz, energia e destaque: violeta (use os tokens de app\src\styles\tokens.css).
+  - Sem neon excessivo, sem efeitos aleatórios, sem futurismo genérico.
+
+Logo para o Liquid Glass: gapcore-v2\assets\brand\gapcore-simbolo-branco.png (PNG com transparência). Copie para app\public\ ou importe como asset. Não há SVG da marca; não desenhe um logo novo.
+
+======================================================================
+5. TECNOLOGIAS APROVADAS E ARQUITETURA DE INTEGRAÇÃO
+======================================================================
+
+5.1 Bibliotecas aprovadas pelo dono (instalação autorizada nesta tarefa)
+
+  Já existentes, que continuam:
+    astro, gsap (ScrollTrigger, SplitText, Flip, MotionPath), lenis, typescript.
+
+  Novas:
+    - react, react-dom, @astrojs/react, @types/react, @types/react-dom
+      (instale com "npx astro add react" ou manualmente)
+    - framer-motion
+    - three, @types/three
+
+  Regras de instalação:
+    - Fixe versões exatas no package.json (sem ^), como já está o projeto.
+    - Rode "npm install" só em gapcore-v2\app.
+    - Verifique compatibilidade com Astro 7.5.2 e TypeScript 6. Se uma versão recente conflitar, escolha a última compatível e registre a escolha.
+    - NÃO instale Tailwind, shadcn, clsx, tailwind-merge, @react-three/fiber ou outro pacote além dos listados.
+      Se achar indispensável, registre a justificativa e use a alternativa sem pacote.
+
+5.2 React no Astro (ilhas)
+
+  - Componentes React em app\src\components\react\ (PascalCase.tsx).
+  - Cada ilha é hidratada com client:visible (padrão) ou client:idle. Evite client:load, exceto se a ilha estiver na primeira dobra (não é o caso).
+  - O HTML estático da seção continua no .astro, com conteúdo legível sem JavaScript.
+    A ilha acrescenta movimento; nunca é a única fonte do texto (SEO e "sem tela de carregamento").
+  - O conteúdo vem de app\src\content\*.ts, passado como props. Nada de texto hardcoded nos componentes.
+
+5.3 Tailwind → CSS do projeto
+
+  - Os originais usam classes Tailwind. Converta para CSS próprio:
+      - arquivos em styles\sections\*.css; ou
+      - CSS Modules (*.module.css) para componentes React.
+  - Use os tokens existentes.
+  - A função cn() dos originais vira uma função local de concatenação de classes (3 linhas) em app\src\lib\cn.ts.
+
+5.4 SCROLL: uma única fonte de verdade (regra crítica)
+
+  a) Existe UMA instância de Lenis: app\src\engine\motion\lenis.ts (initLenis/getLenis), guiada pelo ticker do GSAP.
+     - É proibido criar outra instância.
+     - Remova dos portes: new Lenis() (Parallax), <ReactLenis root> (Text Scroll), lenis.raf, gsap.ticker.add e lagSmoothing duplicados.
+     - Componentes que precisarem do Lenis usam getLenis().
+
+  b) O Lenis move a rolagem nativa da janela, então o useScroll do Framer Motion lê window.scroll corretamente.
+     Mesmo assim, siga esta regra:
+       - FORA de seções com pin do GSAP: Framer pode usar useScroll({ target }) normalmente.
+       - DENTRO de seções com pin do GSAP (Hero, Platform, World, Soluções se ficar presa):
+           - o progresso vem do ScrollTrigger;
+           - crie uma MotionValue (useMotionValue) e alimente-a no onUpdate do ScrollTrigger (self.progress);
+           - aplique useTransform sobre ela.
+         Motivo: o pin insere espaçadores e o useScroll mediria posições erradas.
+       - Faça isso por um hook compartilhado: app\src\components\react\hooks\useScrollTriggerProgress.ts.
+
+  c) Limpeza: cada módulo mata SOMENTE os seus próprios ScrollTriggers e tweens (guarde as referências ou use gsap.context().revert()).
+     - É PROIBIDO ScrollTrigger.getAll().forEach(kill) e qualquer limpeza global.
+
+  d) Ordem dos pins: o boot.ts já cria os pins na ordem do documento (Hero → Platform → World).
+     - Novos ScrollTriggers respeitam essa ordem: crie-os na ordem do DOM ou use refreshPriority.
+     - Ilhas React hidratam depois do boot. Quando uma ilha criar ScrollTriggers, chame ScrollTrigger.refresh() uma vez ao montar, com debounce compartilhado: app\src\engine\motion\refresh.ts, função requestRefresh().
+       Assim várias ilhas não disparam vários refreshes.
+
+  e) Ilhas React acessam o GSAP com:
+       import { gsap } from 'gsap'
+       import { ScrollTrigger } from 'gsap/ScrollTrigger'
+     - registerPlugin é idempotente.
+     - Use useLayoutEffect/useEffect com gsap.context(() => {...}, ref) e ctx.revert() na desmontagem.
+
+5.5 WebGL e Three.js: orçamento de contextos
+
+  Contextos possíveis na página:
+    - Particle Agent
+    - Warp Carousel
+    - Shader de ambiente (Three.js)
+    - Liquid Glass (WebGL2)
+    - World
+
+  Crie app\src\engine\gl\gl-budget.ts:
+    - registro de cenas WebGL, cada uma com { id, el, start(), stop(), priority };
+    - IntersectionObserver com rootMargin de ~25% da tela: só as cenas visíveis ou prestes a entrar renderizam; as outras param o rAF;
+    - no máximo 2 cenas pesadas animando ao mesmo tempo;
+    - document.visibilitychange: tudo para com a aba oculta;
+    - respeita o nível de qualidade existente (engine\particles\quality.ts e engine\device\capabilities.ts):
+        - B3 ou aparelho fraco: shaders de ambiente substituídos por gradiente CSS estático;
+        - B2: resolução interna reduzida.
+  O limite de 2 cenas pesadas animando ao mesmo tempo vale para a PÁGINA INTEIRA, CONTANDO o Particle Agent e o Warp Carousel.
+  Nenhuma cena WebGL pode ficar fora da contabilidade.
+
+  Integração dos motores preservados, sem editar o código interno deles (siga a primeira opção que funcionar):
+    a) API pública existente: se o motor já expõe pausa e retomada (pause/resume, stop/start, setActive ou equivalente, inclusive no handle de startHeroFigure), o gl-budget a chama por adaptador externo (engine\gl\adapters\particles.ts e warp.ts).
+    b) Autopausa existente: se o motor já para sozinho fora da tela (IntersectionObserver, visibilitychange ou checagem de visibilidade interna):
+         - o adaptador apenas OBSERVA o mesmo elemento, com o mesmo critério, e registra a cena como ativa enquanto o motor estiver de fato renderizando;
+         - a cena entra no orçamento como "não preemptível";
+         - comprove a autopausa lendo o código e medindo (o contador de rAF por frame cai a zero fora da tela).
+    c) Ciclo de vida público: se o motor só tem entrada e saída públicas (função de início que devolve um handle com destroy/dispose, ou equivalente), o adaptador monta a cena ao entrar no orçamento e a destrói ao sair, recriando depois pela mesma entrada pública.
+       - Preserve o estado visível (por exemplo, o estado atual da figura) usando os mecanismos públicos que já existam.
+       - O poster estático cobre o intervalo da recriação, sem tela vazia.
+    d) Último recurso: se nenhuma das opções acima existir:
+         - a cena é registrada como "não preemptível sempre que visível";
+         - o gl-budget garante o limite rebaixando SEMPRE as cenas novas (LightField para gradiente CSS, GlassReveal para quadro parado);
+         - nunca se cria uma terceira cena pesada.
+       Não edite os motores para resolver.
+
+  Regras de prioridade:
+    - Cenas novas (LightField, GlassReveal, globo Three.js) sempre cedem às preservadas.
+    - Ao ceder, a cena mostra o fallback estático equivalente, não um vazio.
+    - Atenção à transição Hero → Soluções: Particle Agent, Warp Carousel e LightField podem estar visíveis juntos. Nesse intervalo o LightField fica no fallback CSS até o Particle Agent sair do orçamento.
+    - Atenção a Contato: LightField e GlassReveal contam como 2. Nenhuma outra cena pesada pode estar ativa ali.
+
+  Instrumentação (só em desenvolvimento):
+    - window.__glBudget exibe as cenas registradas, o estado de cada uma (ativa, pausada, fallback), o modo de integração (a, b, c ou d) e o pico de cenas ativas simultâneas;
+    - registre em CAMADA_VISUAL.md o modo usado para cada motor e a evidência.
+
+  Three.js:
+    - um WebGLRenderer por cena;
+    - setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    - na desmontagem: renderer.dispose(), geometry.dispose(), material.dispose(), forceContextLoss() e remoção do canvas;
+    - trate webglcontextlost e webglcontextrestored.
+
+  Sem WebGL ou sem WebGL2: fallback em CSS (gradiente, imagem estática ou máscara), nunca uma área preta vazia.
+
+======================================================================
+6. OS 5 COMPONENTES NOVOS: COMO ADAPTAR CADA UM
+======================================================================
+
+----------------------------------------------------------------------
+6.1 SHADER ANIMATION → "Campo de Luz" (React + Three.js)
+----------------------------------------------------------------------
+Original: referencias\21st-dev\shader-animation.txt
+Destino:  app\src\components\react\LightField.tsx
+          + app\src\engine\gl\light-field-shader.ts (GLSL separado)
+
+Técnica a preservar:
+  - quad em tela cheia;
+  - anéis de linha em fract(t) + length(uv) + mod(uv.x + uv.y, 0.2);
+  - o laço 3×5 com separação por canal.
+
+Adaptação:
+  1. Paleta: o original soma R, G e B separados (arco-íris). Troque pela mistura entre preto, violeta (token) e branco.
+     - Mantenha um leve deslocamento entre canais só como halo violeta, não como RGB puro.
+  2. Uniforms novos:
+       - uIntensity (0 a 1);
+       - uTint (vec3);
+       - uSpeed;
+       - uProgress (ligado ao scroll, para "abrir" e "fechar" o campo nas transições);
+       - uDensity.
+  3. Resolução interna: 0,5× da tela, ampliada por CSS com image-rendering normal.
+     Em B2: 0,35×. Em B3 e com movimento reduzido: não renderiza; usa o gradiente CSS equivalente.
+  4. Pausa via gl-budget. O tempo avança só quando visível.
+  5. Corrija o original: ele usa uniforms com "type" (sintaxe antiga do Three.js). Use { value } apenas.
+
+Uso: ambiente de fundo em Soluções (tingido por serviço) e em Contato. Veja a seção 7.
+
+----------------------------------------------------------------------
+6.2 LIQUID GLASS LOGO REVEAL → "Revelação da Marca em Vidro" (React + WebGL2 próprio)
+----------------------------------------------------------------------
+Original: referencias\21st-dev\liquid-glass-logo-reveal.txt
+Destino:  app\src\components\react\GlassReveal.tsx
+          + app\src\engine\gl\glass-reveal\ (renderer.ts, shader.ts, timeline.ts, sdf.ts)
+
+Técnica a preservar (porte fiel do motor):
+  - SDF por TinySDF;
+  - superelipse;
+  - refração por Snell no bisel;
+  - dispersão de 20 amostras espectrais;
+  - foco nos cantos;
+  - ripple, halo, sheen;
+  - timeline de molas (spring/frameAt);
+  - pausa por IntersectionObserver;
+  - perda de contexto;
+  - quadro parado com movimento reduzido;
+  - fallback por máscara CSS.
+
+Adaptação:
+  1. Logo: gapcore-simbolo-branco.png. Remova MARK_21ST e o componente GlassReveal21st.
+  2. Visual: parta do preset "dark" (fundo #000, logo #fff, iconPlate).
+  3. Cor: o halo (vec3(0.62, 0.69, 0.80)) e o contorno (vec3(0.80, 0.87, 0.97)) estão fixos no shader.
+     Transforme-os em uniforms (uHaloCol, uRimCol) e passe o violeta da GAPCORE.
+     Reduza a dispersion para ~0,6 e o colorBleed para ~0,35 (sem arco-íris chamativo).
+  4. Controle por scroll: use a prop "time" do original. Um ScrollTrigger (scrub) mapeia o progresso da seção para 0 … endOf(P). Sem loop automático.
+  5. Custo:
+       - o canvas ocupa só a área do logo (por exemplo, min(60vmin, 520px)), nunca a tela inteira;
+       - DPR máximo de 1,5;
+       - TEX = 512 em mobile ou B2/B3, 1024 no desktop B1;
+       - gere o SDF em requestIdleCallback.
+  6. Remova o onClick de replay (não há interação de clique nesta composição).
+
+Uso: Contato (seção 7). Opcional, por decisão do dono: assinatura curta na passagem Hero → Soluções.
+Nesta tarefa, implemente SOMENTE no Contato e deixe uma flag em content\flags.ts (glassHeroSignature: false) para o uso opcional futuro.
+
+----------------------------------------------------------------------
+6.3 CONTAINER SCROLL ANIMATION → "Palco em Perspectiva" (React + Framer Motion)
+----------------------------------------------------------------------
+Original: referencias\21st-dev\container-scroll-animation.txt
+Destino:  app\src\components\react\PerspectiveStage.tsx
+
+Técnica a preservar:
+  - rotateX de 20° para 0;
+  - escala 1,05 → 1 (desktop) e 0,7 → 0,9 (mobile);
+  - translateY do título de 0 para -100;
+  - perspective de 1000px;
+  - sombra em camadas.
+
+Adaptação:
+  1. Conteúdo: as interfaces REAIS da Platform (as telas já usadas por components\PlatformShot.astro e content\platform.ts). Nada fictício.
+  2. A Platform já tem um palco com pin (engine\platform\platform-stage.ts). NÃO o substitua.
+     Integre o PerspectiveStage como a ENTRADA do palco: a tela chega inclinada e endireita. Em seguida, o fluxo existente (câmera e Flip) continua.
+     Como está numa seção com pin, use useScrollTriggerProgress (5.4 b), não o useScroll.
+  3. Moldura: troque border-[#6C6C6C] / bg-[#222222] por uma moldura de vidro escuro com fio de luz violeta (tokens). Reaproveite components\DeviceFrame.astro se ele já cumprir essa função.
+  4. Remova o next/image do demo; use <img> com width, height, loading e decoding.
+  5. Mobile: sem rotateX acima de 8°, só escala e translação.
+
+Uso: GAPCORE Platform (seção 7).
+
+----------------------------------------------------------------------
+6.4 PARALLAX SCROLLING → "Camadas de Profundidade" (módulo GSAP + componente)
+----------------------------------------------------------------------
+Original: referencias\21st-dev\parallax-scrolling.txt
+Destino:  app\src\engine\motion\parallax-layers.ts (vanilla, reutilizável em qualquer seção)
+          e, se útil, app\src\components\react\DepthLayers.tsx como invólucro
+
+Técnica a preservar:
+  - timeline com scrub;
+  - camadas com yPercent diferentes (70 / 55 / 40 / 10), todas começando juntas ("<");
+  - start "0% 0%" e end "100% 0%";
+  - faixa de fade na base.
+
+Adaptação:
+  1. Declarativo: data-depth-layers no contêiner e data-depth="0..1" em cada camada.
+     O yPercent sai da profundidade. Parâmetros por seção.
+  2. Use o Lenis existente. REMOVA new Lenis, o ticker duplicado e o ScrollTrigger.getAll().kill() do original.
+     Limpeza só dos próprios triggers.
+  3. Imagens: as da Osmo NÃO podem ser usadas.
+     Monte as camadas SÓ com material próprio já existente:
+       - tipografia grande;
+       - planos de luz e gradientes violeta;
+       - partículas;
+       - quadros-chave do vídeo (gapcore-v2\referencias\);
+       - capturas reais;
+       - o símbolo da marca.
+     Não gere imagens (regra 2.6).
+  4. Mobile: no máximo 2 camadas móveis. Com movimento reduzido: nenhuma.
+
+Uso: Soluções, World, transições (seção 7).
+
+----------------------------------------------------------------------
+6.5 TEXT SCROLL ANIMATION → "Convergência Tipográfica" (React + Framer Motion, ou GSAP em seções com pin)
+----------------------------------------------------------------------
+Original: referencias\21st-dev\text-scroll-animation.txt
+Destino:  app\src\components\react\ConvergeText.tsx
+          + app\src\engine\motion\converge-text.ts (versão GSAP para uso dentro de pins e em .astro)
+
+Técnica a preservar:
+  - CharacterV1: letras deslocadas em x e rotateX proporcionais à distância do centro, convergindo com o scroll;
+  - perspective de 500px;
+  - CharacterV2/V3: elementos que se aproximam com x, y, scale e rotate.
+
+Adaptação:
+  1. Texto: SOMENTE frases que já existem em content\*.ts (títulos e chamadas aprovados). Não escreva frases novas.
+  2. Ícones (V2/V3): os logotipos de terceiros NÃO entram.
+     Use V2/V3 só com elementos GAPCORE reais: os 4 serviços (ícones já existentes em assets\brand: CoreFlow1.png, CoreMedia.png) ou fragmentos do símbolo.
+     Se não houver material suficiente, use só a V1 (letras).
+  3. Remova <ReactLenis root>. Use o Lenis existente.
+  4. Acessibilidade:
+       - o texto inteiro fica num elemento com aria-label ou num span visualmente oculto;
+       - as letras animadas recebem aria-hidden;
+       - com movimento reduzido: texto já formado, com fade de opacidade.
+  5. Desempenho: no máximo ~40 caracteres animados por bloco; will-change só durante a animação.
+     Em seções com pin, use a versão GSAP (converge-text.ts com o SplitText já em uso por engine\motion\split.ts).
+
+Uso: saída do Hero, troca de serviço em Soluções, títulos de Processo e Sobre (seção 7).
+
+======================================================================
+7. ONDE CADA EFEITO ENTRA (composição por seção)
+======================================================================
+
+Princípio: cada seção é um ambiente em tela cheia. Evite:
+  - cards com informação dentro;
+  - painéis retangulares de texto;
+  - grades de cartões;
+  - seções com cara de template.
+Molduras só com função (interfaces reais).
+
+HERO (sem alterar o Particle Agent)
+  - Mantém a composição aprovada.
+  - Na saída, ligada à transição existente (hero-transition.ts), uma frase aprovada converge letra por letra (ConvergeText, versão GSAP, porque o Hero tem pin) e leva a Soluções.
+  - Não sobreponha o Gradient Reveal existente; encadeie depois dele.
+
+SOLUÇÕES: a mudança maior; composição totalmente nova AO REDOR do Warp Carousel
+  1. Seção em tela cheia, com pin durante a navegação. Avalie a duração do pin para não brigar com o carrossel; registre a decisão.
+     Com movimento reduzido NÃO há pin: vale a composição estática da seção 8.
+  2. Fundo: LightField com o tint por serviço ativo. Variações dentro da paleta: violeta, violeta frio, violeta e branco, violeta profundo. Não use cores novas.
+  3. Atrás do carrossel: o NOME do serviço ativo em tipografia gigante (CoreFlow, CoreMedia, Desenvolvimento Web, Tráfego Pago), parcialmente cortado pelas bordas. Na troca, ConvergeText.
+  4. As informações de cada serviço (content\servicos.ts) flutuam em camadas de profundidade (parallax-layers), integradas à cena, SEM painel retangular.
+     Avalie e substitua o painel de texto atual de solucoes.ts/solucoes.css. Preserve a sincronia e as informações.
+  5. Sincronia: a troca de serviço no carrossel atualiza nome, textos, tint e camadas.
+     Use o estado ou evento que o carrossel já expõe (via adaptador em solucoes.ts), sem editar warp-carousel.ts.
+  6. Mantenha as regras comerciais visíveis: Web personalizado; Tráfego Pago não incluso automaticamente.
+  7. Mobile: composição própria, empilhada.
+       - carrossel no topo;
+       - nome do serviço grande cortado ao fundo;
+       - textos convergindo abaixo;
+       - LightField substituído por gradiente se B3.
+
+GAPCORE PLATFORM
+  1. Entrada: PerspectiveStage com a captura real principal.
+  2. Depois, o palco existente (pin, câmera, Flip) segue sem regressões.
+  3. Opcional: camadas leves de profundidade (parallax-layers) com fios de luz e legendas reais flutuando ao lado da tela. Nenhuma funcionalidade nova.
+
+GAPCORE WORLD (Fase 5 já implementada)
+  1. Preserve dados, atribuição OSM, conteúdo e fluxo atuais.
+  2. Three.js aprovado "especialmente para o World":
+     - Avalie elevar o globo (engine\world\globe.ts) para um globo Three.js:
+         - esfera com pontos ou partículas brancas;
+         - atmosfera violeta;
+         - rotação e aproximação ligadas ao scroll;
+         - mantendo exatamente os mesmos dados e as transições para as telas reais.
+     - Implemente como world\globe-three.ts com seleção automática:
+         - B1/B2 com WebGL: Three.js;
+         - B3 ou sem WebGL: o globo atual, que vira fallback.
+     - Não apague o globo atual.
+  3. Parallax em camadas (céu, globo, mapa) para a sensação de exploração e aproximação de câmera.
+  4. Se a troca pelo Three.js gerar regressão que você não consiga corrigir, mantenha o globo atual, registre o motivo e siga.
+
+PROJETOS, PROCESSO, SOBRE, CONTATO, UNIVERSO (seções da Fase 6)
+  Nesta tarefa, prepare SÓ a camada visual, com o conteúdo que já existe. A Fase 6 decide os textos.
+  - Projetos:
+      - estrutura para demonstrações reais em sequência de tela cheia (pin horizontal + parallax entre demo e tipografia), sem grade de cards;
+      - se content\projetos.ts estiver vazio, deixe a estrutura atrás de flag desligada; não invente projetos.
+  - Processo e Sobre:
+      - títulos com ConvergeText;
+      - o Scroll Gradient Reveal usado UMA ÚNICA vez nesse trecho;
+      - com os textos existentes, sem escrever novos.
+  - Contato:
+      - LightField em tela cheia;
+      - GlassReveal da marca guiado pelo scroll;
+      - por fim, a chamada para ação com o canal que já estiver em content\site.ts;
+      - se o WhatsApp não estiver confirmado ali, não invente número: mantenha o que existe e registre a pendência;
+      - para não haver dois WebGL pesados ao mesmo tempo, o gl-budget reduz o uIntensity do LightField enquanto o vidro anima; o vidro para de renderizar quando termina.
+  - Universo: intocado.
+
+Continuidade entre seções:
+  - Transições encadeadas por luz (linguagem do Gradient Reveal), sem cortes secos.
+  - O violeta funciona como fio condutor.
+  - Uma técnica marcante por seção. Não empilhe todos os efeitos no mesmo lugar.
+
+======================================================================
+8. DESEMPENHO, RESPONSIVIDADE E ACESSIBILIDADE
+======================================================================
+
+Metas: as da seção 10 do PROMPT_CLAUDE_CODE_LANDING.md. Nenhuma regressão em relação às Fases 1 a 5.
+
+Carregamento:
+  - Ilhas com client:visible.
+  - three e framer-motion em chunks separados, carregados por import() só quando a seção se aproxima.
+  - Nada de React, Framer ou Three no bundle inicial do Hero.
+  - Imagens com width e height, AVIF ou WebP, loading="lazy" (fora da primeira dobra) e decoding="async".
+
+Movimento reduzido (prefers-reduced-motion e a classe .is-reduced já existente):
+  Regra geral, que PREVALECE sobre qualquer instrução de pin, parallax ou scrub deste documento:
+    - nenhum pin novo;
+    - nenhum parallax, nenhuma convergência e nenhum shader animado;
+    - nenhum scrub ligado ao scroll;
+    - a rolagem é nativa (o initLenis já não cria Lenis nesse modo) e nunca fica presa;
+    - quadros finais estáticos, no máximo fade de opacidade curto (≤ 200 ms).
+  O comportamento atual de Platform e World com movimento reduzido (boot.ts já chama initPlatformStage/initWorldStage com reduced) é preservado sem alteração.
+
+  Composição estática obrigatória por seção:
+    - Soluções:
+        - seção em fluxo normal, sem pin;
+        - o Warp Carousel continua navegável pelos próprios controles (botões, teclado, toque) e pelo fallback que ele já tem;
+        - nome do serviço ativo em tipografia grande, estática;
+        - informações do serviço em texto normal, legível, na ordem de leitura;
+        - a troca de serviço atualiza o conteúdo de forma instantânea ou com fade curto, com aria-live="polite" na região do conteúdo;
+        - fundo em gradiente CSS estático (sem LightField).
+    - Hero (saída): a frase aprovada aparece já formada, sem convergência.
+    - Platform: a captura real aparece reta, já no estado final do PerspectiveStage, sem rotação nem escala; o restante segue o modo reduzido existente.
+    - World: o globo atual em seu modo reduzido existente; o Three.js não é carregado.
+    - Projetos: lista vertical em fluxo normal, sem pin horizontal.
+    - Processo e Sobre: títulos e textos estáticos; o Scroll Gradient Reveal segue o comportamento reduzido que já tem.
+    - Contato: o GlassReveal mostra o quadro parado que o motor original já define para movimento reduzido (time ≈ 1,4 s), sem scrub; fundo em gradiente CSS estático; a chamada para ação fica visível sem depender de animação.
+  Verifique esse modo na seção 10, item 4.
+
+Níveis de qualidade:
+  - reaproveite quality.ts e capabilities.ts;
+  - documente, em CAMADA_VISUAL.md, o que cada efeito faz em B1, B2 e B3.
+
+Mobile:
+  - composição própria por seção (não só reduzida);
+  - toque, viewport dinâmico (svh/dvh) e barra de endereço do iOS;
+  - sem pin que prenda o usuário em scroll horizontal no mobile.
+
+Memória:
+  - toda ilha limpa listeners, observers, rAF, ScrollTriggers próprios, texturas, geometrias e contextos ao desmontar.
+
+Acessibilidade:
+  - foco visível;
+  - ordem de leitura correta com os elementos em camadas;
+  - textos de efeitos com alternativa;
+  - contraste AA nos textos sobre shaders (overlay de legibilidade quando preciso);
+  - canvas decorativo com aria-hidden.
+
+======================================================================
+9. SEQUÊNCIA DE IMPLEMENTAÇÃO (execute em ordem, sem pausas para aprovação)
+======================================================================
+
+Etapa 0: Preparação
+  - Backup (regra 2.2).
+  - Leia SÓ: os 5 originais novos em referencias\21st-dev\, boot.ts, motion\lenis.ts, motion\split.ts, motion\reveal.ts, particles\quality.ts, device\capabilities.ts, warp\solucoes.ts (e a API pública de warp-carousel.ts), platform\platform-stage.ts, world\world-stage.ts, world\globe.ts, sections\*.astro, content\*.ts, styles\tokens.css.
+  - Crie app\docs\CAMADA_VISUAL.md.
+  - Rode "npm run build" ANTES de alterar e registre o estado inicial (erros e avisos), para comparar no fim.
+
+Etapa 1: Infraestrutura
+  - Instale as dependências (5.1) e configure @astrojs/react no astro.config.mjs, mantendo os comentários legais e as outras opções.
+  - tsconfig: jsx "react-jsx" e jsxImportSource "react", sem quebrar o strict.
+  - Crie:
+      - lib\cn.ts;
+      - motion\refresh.ts;
+      - gl\gl-budget.ts;
+      - components\react\hooks\useScrollTriggerProgress.ts;
+      - components\react\hooks\useReducedMotion.ts (lendo a mesma fonte de motion\media.ts);
+      - components\react\hooks\useQualityTier.ts.
+  - Verificação: build sem erros; o site atual idêntico ao de antes (nenhuma ilha usada ainda).
+
+Etapa 2: Componentes isolados
+  - Implemente LightField, GlassReveal, PerspectiveStage, parallax-layers, ConvergeText e converge-text (GSAP).
+  - Crie uma página de laboratório SÓ para desenvolvimento, app\src\pages\_lab\efeitos.astro, com cada componente isolado.
+    Ela não pode entrar no build de produção: rota com prefixo "_" ou exclusão explícita. Verifique.
+  - Teste no laboratório: desktop, mobile, movimento reduzido, sem WebGL (force o fallback por query ?nogl), limpeza ao desmontar (sem vazamento de contextos).
+
+Etapa 3: Soluções (seção 7)
+Etapa 4: Platform (seção 7)
+Etapa 5: World, com o globo Three.js e fallback (seção 7)
+Etapa 6: Hero (saída) e camada visual de Processo, Sobre, Contato e Projetos (seção 7)
+Etapa 7: Continuidade, créditos, polimento
+  - Transições entre seções.
+  - creditos.astro atualizado.
+  - Avisos /*! */ de licença presentes.
+  - Revisão do orçamento WebGL na página inteira.
+
+Ao fim de CADA etapa, sem pedir aprovação, rode a seção 10 e corrija o que falhar antes de seguir.
+
+======================================================================
+10. VERIFICAÇÕES OBRIGATÓRIAS (em cada etapa e no final)
+======================================================================
+
+Regra de honestidade (inegociável):
+  - Execute TODOS os testes possíveis com as ferramentas disponíveis no ambiente.
+  - É PROIBIDO afirmar que um teste foi executado, ou descrever um resultado, sem tê-lo realmente executado.
+  - Resultado esperado ou "deve funcionar" não é resultado.
+
+Ferramentas, nesta ordem de preferência:
+  1. Navegador controlável já disponível na sessão (ferramentas de navegador do Claude Code, MCP de navegador).
+  2. Playwright ou Puppeteer, se já estiverem instalados na máquina ou disponíveis via npx sem adicioná-los ao package.json (use pasta temporária fora de app\; não altere as dependências do projeto).
+  3. Chrome ou Edge instalados em modo headless (por exemplo, --headless --screenshot, --dump-dom ou o protocolo de depuração).
+  4. Sem navegador, alternativas técnicas:
+       - npm run build e astro check;
+       - análise dos arquivos em dist\ (tamanho e conteúdo dos chunks, para confirmar que three e framer-motion não estão no inicial);
+       - buscas no código (item 7);
+       - testes unitários simples em Node para funções puras (timeline, spring, mapeamentos de progresso);
+       - inspeção do HTML gerado (conteúdo legível sem JS, aria-*, ordem).
+
+Itens que exigem navegador (console, FPS, capturas, memória de contextos):
+  - se nenhuma ferramenta de navegador estiver disponível, registre-os como NÃO EXECUTADOS, com o motivo;
+  - indique o procedimento exato para o dono executá-los.
+
+Registro: mantenha em CAMADA_VISUAL.md uma tabela de validação, atualizada a cada etapa, com:
+  - item;
+  - status (executado / parcialmente executado / não executado);
+  - ferramenta ou método usado;
+  - evidência (saída do comando, caminho da captura, medição);
+  - observações.
+
+1. "npm run build" (astro check + build) sem erros de tipo e sem erros novos.
+2. "npm run dev" na porta 4321. Abra no navegador e role a página inteira:
+     - nenhum erro no console;
+     - nenhum aviso de contexto WebGL perdido;
+     - nenhum "Too many active WebGL contexts".
+3. Tamanhos de tela: 1920×1080, 1440×900, 1024×768 (tablet), 390×844 e 360×740 (mobile).
+   Capture telas das seções alteradas em app\docs\capturas-camada-visual\.
+   Na validação final, todos os 5; nas etapas intermediárias, basta 1440 e 390.
+4. prefers-reduced-motion ligado: página legível, sem animações de scroll, nada quebrado.
+5. Fallback sem WebGL (?nogl ou contexto desativado): nada preto ou vazio.
+6. Lenis: exatamente 1 instância. Confirme em dev, contando as instâncias e checando que nenhum original deixou new Lenis ou ReactLenis.
+7. Busca no código:
+     - nenhum ScrollTrigger.getAll() usado para kill;
+     - nenhuma URL de cdn.21st.dev, aceternity ou osmo;
+     - nenhum MARK_21ST;
+     - nenhuma classe Tailwind solta sem CSS correspondente.
+8. Desempenho (DevTools/Lighthouse local, se disponível):
+     - registre o JS inicial antes e depois;
+     - confirme que three e framer-motion não estão no chunk inicial;
+     - FPS aproximado ao rolar em Soluções, Platform e World.
+9. Memória: role até o fim e volte ao topo 3 vezes; o número de canvases e contextos WebGL não pode crescer.
+10. Conteúdo: confira que nenhum texto, número, serviço ou projeto foi inventado e que a nomenclatura da regra 2.9 está correta.
+11. Regressões: Particle Agent (estados e qualidade), Warp Carousel (navegação e fallback), Gradient Reveal, palco da Platform e fluxo do World funcionam como antes.
+
+Corrija toda falha encontrada antes de avançar. Se uma correção exigir alterar um componente preservado (seção 3), NÃO altere: resolva por adaptador externo ou registre a limitação.
+
+======================================================================
+11. CONFLITOS CONHECIDOS E COMO RESOLVER
+======================================================================
+
+- Lenis duplicado no Parallax e no Text Scroll: remover e usar getLenis(). (5.4 a)
+- ScrollTrigger.getAll().kill() no Parallax: proibido; usar limpeza local. (5.4 c)
+- Framer useScroll dentro de pin: medições erradas; usar useScrollTriggerProgress. (5.4 b)
+- Ilhas hidratando depois do boot: refresh coordenado e com debounce. (5.4 d)
+- Excesso de contextos WebGL: gl-budget. (5.5)
+- Hidratação de ilha com conteúdo diferente do servidor: o .astro renderiza o texto e a ilha só anima; nada de Math.random() ou window na renderização inicial.
+- uniforms { type } do Three.js antigo: usar só { value }.
+- next/image e "use client" nos originais: remover ("use client" não tem efeito no Astro).
+- cn() do shadcn: lib\cn.ts local.
+- Tailwind nos originais: converter para CSS do projeto.
+- Imagens e logotipos de terceiros: proibidos; usar só material próprio.
+
+======================================================================
+12. ENTREGA FINAL (relatório curto ao terminar)
+======================================================================
+
+Responda em português, curto, com:
+  1. Arquivos criados e alterados (lista).
+  2. Dependências instaladas, com as versões exatas.
+  3. Onde cada componente entrou e o que mudou em cada seção.
+  4. Resultados das verificações da seção 10, copiados da tabela de validação, separando claramente o que foi EXECUTADO, o que foi PARCIAL e o que NÃO foi executado (com o motivo):
+       - build;
+       - console;
+       - 5 tamanhos de tela;
+       - movimento reduzido;
+       - fallback;
+       - medições de JS e FPS.
+  5. Decisões técnicas tomadas sozinho (resumo do CAMADA_VISUAL.md).
+  6. Limitações e pendências reais, incluindo:
+       - componentes com licença não informada no material de origem (seção 4);
+       - o modo de integração ao gl-budget usado para o Particle Agent e o Warp Carousel (a, b, c ou d) e o pico de cenas ativas medido, ou "não medido" com o motivo;
+       - as que seguem para a Fase 6:
+       - Decisão 4: rascunhos de Processo e Sobre;
+       - Decisão 5: formulário e número do WhatsApp;
+       - conteúdo de Projetos, se estiver vazio.
+  7. Confirmação de que não houve commit, push nem publicação, e de onde está o backup.
+
+NÃO inicie a Fase 6.

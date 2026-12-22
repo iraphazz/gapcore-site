@@ -1,0 +1,54 @@
+---
+/** Moldura minimalista de navegador (preto e vidro). O conteúdo da tela mantém a identidade do produto. */
+interface Props {
+  label: string;
+  ratio?: string;
+}
+
+const { label, ratio = '1920 / 1020' } = Astro.props;
+---
+
+<figure class="device" aria-label={label}>
+  <div class="device__bar">
+    <span class="device__dots" aria-hidden="true"><span class="device__dot"></span><span class="device__dot"></span><span class="device__dot"></span></span>
+    <slot name="bar" />
+  </div>
+  <div class="device__screen" style={`aspect-ratio: ${ratio}`}>
+    <slot />
+  </div>
+</figure>
+
+<style>
+  .device {
+    position: relative;
+    border: 1px solid var(--c-line-strong);
+    border-radius: var(--r-lg);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.6) inset,
+      0 2rem 6rem -2rem var(--c-violet-glow);
+    overflow: hidden;
+    transition: border-color var(--d-base) var(--ease-out);
+  }
+  .device:hover { border-color: rgba(184, 128, 255, 0.4); }
+  .device__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 2.5rem;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .device__dots { display: inline-flex; gap: var(--s-2); margin-right: auto; }
+  .device__dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--c-line-strong);
+  }
+  .device__screen {
+    position: relative;
+    background: var(--c-surface);
+    overflow: hidden;
+  }
+</style>

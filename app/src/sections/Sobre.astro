@@ -1,0 +1,11 @@
+---
+// RASCUNHO — aprovar (Decisão 4). Desligada em flags.ts.
+import SectionHeading from '../components/SectionHeading.astro';
+import { sobre } from '../content/site';
+---
+
+<section class="section sobre" id="sobre" aria-labelledby="sobre-title">
+  <div class="container">
+    <SectionHeading id="sobre-title" eyebrow="Sobre" title={sobre.titulo} lead={sobre.texto} />
+  </div>
+</section>

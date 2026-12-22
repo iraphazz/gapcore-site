@@ -1,0 +1,31 @@
+---
+import '../styles/sections/contato.css';
+import MagneticButton from '../components/MagneticButton.astro';
+import LightField from '../components/react/LightField';
+import GlassReveal from '../components/react/GlassReveal';
+import { contato, whatsappUrl } from '../content/site';
+---
+
+<!--
+  Contato (Fase 5.5): Campo de Luz em tela cheia ao fundo; o símbolo da GAPCORE se forma em vidro guiado pela
+  rolagem (GlassReveal, só aqui); depois a chamada com o canal existente. Com movimento, a seção é alta e o palco
+  fica preso (sticky) enquanto o vidro se forma; sem JS ou com movimento reduzido: palco estático, símbolo pronto.
+  No gl-budget, Campo de Luz + Vidro = 2 cenas; enquanto o vidro anima, o Campo de Luz baixa a intensidade.
+-->
+<section class="section contato" id="contato" aria-labelledby="contato-title" data-contato>
+  <div class="contato__palco">
+    <div class="contato__campo" aria-hidden="true">
+      <LightField client:visible id="contato-campo" channel="contato" tint="var(--c-violet)" intensity={0.5} speed={0.5} openWithScroll priority={20} />
+    </div>
+    <div class="container contato__grade">
+      <GlassReveal client:visible logo="/media/brand/gapcore-simbolo-branco.png" label="Símbolo da GAPCORE" until={0.7} />
+      <div class="contato__inner">
+      <p class="contato__eyebrow">Contato</p>
+      <h2 id="contato-title" class="contato__titulo">{contato.titulo}</h2>
+      <p class="contato__texto">{contato.texto}</p>
+      <!-- Fase 6: formulário que monta a mensagem do WhatsApp (Decisão 5), com data-figure-listen-focus -->
+      <MagneticButton href={whatsappUrl()} external data-cta="whatsapp">{contato.cta}</MagneticButton>
+      </div>
+    </div>
+  </div>
+</section>

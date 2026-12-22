@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoreFlow — GapCore</title>
+    <meta name="description" content="CoreFlow: automação inteligente para sua empresa.">
+
+    <!-- fundo preto antes de qualquer CSS: a troca vinda da transição nunca pisca branco -->
+    <style>html,body{background:#000;}</style>
+
+    <!-- ponto zero: mesmo frame em que o coreflow-dimension.mp4 termina -->
+    <link rel="preload" as="image" href="assets/hero/coreflow/coreflow-last-frame.jpg" fetchpriority="high">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+    >
+
+    <link rel="stylesheet" href="coreflow.css">
+
+    <!-- Three.js (versão fixa) via import map -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            }
+        }
+    </script>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+    <!-- módulos do boot, todos de uma vez: sem isto chegam em cascata (main → sistemas → peças → kit,
+         4 viagens de rede). Lista única: o site.js lê estes links para aquecer o cache durante o Hero.
+         Os mundos dos destinos (world/worlds/*) ficam de fora: carregam só na primeira visita -->
+    <link rel="modulepreload" href="coreflow/main.js">
+    <link rel="modulepreload" href="coreflow/config.js">
+    <link rel="modulepreload" href="coreflow/core/trace.js">
+    <link rel="modulepreload" href="coreflow/core/quality.js">
+    <link rel="modulepreload" href="coreflow/core/renderer.js">
+    <link rel="modulepreload" href="coreflow/core/loop.js">
+    <link rel="modulepreload" href="coreflow/core/governor.js">
+    <link rel="modulepreload" href="coreflow/core/quality-control.js">
+    <link rel="modulepreload" href="coreflow/core/viability.js">
+    <link rel="modulepreload" href="coreflow/camera/rig.js">
+    <link rel="modulepreload" href="coreflow/camera/travel.js">
+    <link rel="modulepreload" href="coreflow/world/materials.js">
+    <link rel="modulepreload" href="coreflow/world/lighting.js">
+    <link rel="modulepreload" href="coreflow/world/environment.js">
+    <link rel="modulepreload" href="coreflow/world/plate.js">
+    <link rel="modulepreload" href="coreflow/world/random.js">
+    <link rel="modulepreload" href="coreflow/world/hub/hub.js">
+    <link rel="modulepreload" href="coreflow/world/hub/core.js">
+    <link rel="modulepreload" href="coreflow/world/hub/wheel.js">
+    <link rel="modulepreload" href="coreflow/world/hub/arms.js">
+    <link rel="modulepreload" href="coreflow/world/hub/crown.js">
+    <link rel="modulepreload" href="coreflow/world/hub/drones.js">
+    <link rel="modulepreload" href="coreflow/world/hub/kit.js">
+    <link rel="modulepreload" href="coreflow/destinations.js">
+    <link rel="modulepreload" href="coreflow/navigation.js">
+    <link rel="modulepreload" href="coreflow/passage-route.js">
+    <link rel="modulepreload" href="coreflow/world/portal.js">
+    <link rel="modulepreload" href="coreflow/intro.js">
+    <link rel="modulepreload" href="coreflow/hud/hud.js">
+    <link rel="modulepreload" href="coreflow/hud/markers.js">
+    <link rel="modulepreload" href="coreflow/hud/module-panel.js">
+    <link rel="modulepreload" href="coreflow/hud/holo-overlay.js">
+    <link rel="modulepreload" href="coreflow/hud/quality.js">
+    <!-- placa do ponto zero: o depth entra junto com o frame (o frame já tem preload acima) -->
+    <link rel="preload" as="image" href="assets/hero/coreflow/coreflow-last-frame-depth.png">
+</head>
+<body class="coreflow-page">
+
+    <main class="cf-stage">
+
+        <!-- PONTO ZERO: o último frame da transição, pixel a pixel. Fica visível até a cena 3D
+             pintar exatamente a mesma imagem por cima; sem WebGL, é a página estática -->
+        <img
+            class="cf-plate"
+            src="assets/hero/coreflow/coreflow-last-frame.jpg"
+            alt=""
+            decoding="sync"
+            fetchpriority="high"
+        >
+
+        <!-- cena 3D: nasce invisível e assume quando o primeiro quadro está pronto (coreflow/main.js) -->
+        <canvas class="cf-scene" aria-hidden="true"></canvas>
+
+        <!-- HUD: aparece depois da entrada. Marcadores dos destinos são criados pelo JS -->
+        <div class="cf-hud" hidden>
+            <header class="cf-hud-id" aria-live="polite">
+                <span class="cf-hud-index">[01]</span>
+                <h1 class="cf-hud-title">CORE HUB</h1>
+                <p class="cf-hud-status">
+                    <span class="cf-hud-status-dot" aria-hidden="true"></span>
+                    <span class="cf-hud-status-text">SYSTEM ONLINE</span>
+                </p>
+            </header>
+            <nav class="cf-markers" aria-label="Destinos do CoreFlow"></nav>
+
+            <!-- módulos do mundo atual: pontos de seleção (criados pelo JS) + um único painel;
+                 comportamento em coreflow/hud/module-panel.js -->
+            <div class="cf-modules" role="group" aria-label="Módulos do terminal"></div>
+            <span class="cf-panel-leader" aria-hidden="true"></span>
+            <span class="cf-panel-leader is-tail" aria-hidden="true"></span>
+            <aside class="cf-panel" id="cf-panel" aria-labelledby="cf-panel-title">
+                <header class="cf-panel-head">
+                    <p class="cf-panel-id">
+                        <span class="cf-panel-code"></span>
+                        <span class="cf-panel-tag"></span>
+                    </p>
+                    <button class="cf-panel-close" type="button" aria-label="Fechar painel e voltar à exploração">
+                        <span class="cf-panel-close-key" aria-hidden="true">Esc</span>
+                        <span class="cf-panel-close-icon" aria-hidden="true"></span>
+                    </button>
+                </header>
+                <div class="cf-panel-tabs" role="tablist" aria-label="Módulos"></div>
+                <div class="cf-panel-scroll">
+                    <div class="cf-panel-body" id="cf-panel-body" role="tabpanel" aria-labelledby="cf-panel-title">
+                        <h2 class="cf-panel-title" id="cf-panel-title" tabindex="-1"></h2>
+                        <p class="cf-panel-status">
+                            <span class="cf-panel-status-dot" aria-hidden="true"></span>
+                            Module active
+                        </p>
+                        <section class="cf-panel-section">
+                            <h3 class="cf-panel-label">Problem</h3>
+                            <p class="cf-panel-problem"></p>
+                        </section>
+                        <section class="cf-panel-section">
+                            <h3 class="cf-panel-label">Solution</h3>
+                            <p class="cf-panel-solution"></p>
+                        </section>
+                        <section class="cf-panel-section">
+                            <h3 class="cf-panel-label">Benefits</h3>
+                            <ul class="cf-panel-benefits"></ul>
+                        </section>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- painéis holográficos do Automation Core (WhatsApp, IA, Central, CRM). O vidro é 3D
+                 (world/worlds/automation-core/holo-panels.js); aqui: um ponto de seleção por painel,
+                 na ordem da parede (para teclado; vira etiqueta na borda com o vidro fora do quadro)
+                 e o painel de conteúdo à direita. Comportamento em coreflow/hud/holo-overlay.js -->
+            <div class="cf-holo" role="group" aria-label="Painéis do Automation Core">
+                <button class="cf-holo-spot" type="button" aria-controls="cf-holo-side" aria-expanded="false" hidden>
+                    <span class="cf-holo-spot-arrow" aria-hidden="true"></span>
+                    <span class="cf-holo-spot-label" aria-hidden="true"><b></b> <span></span></span>
+                </button>
+                <button class="cf-holo-spot" type="button" aria-controls="cf-holo-side" aria-expanded="false" hidden>
+                    <span class="cf-holo-spot-arrow" aria-hidden="true"></span>
+                    <span class="cf-holo-spot-label" aria-hidden="true"><b></b> <span></span></span>
+                </button>
+                <button class="cf-holo-spot" type="button" aria-controls="cf-holo-side" aria-expanded="false" hidden>
+                    <span class="cf-holo-spot-arrow" aria-hidden="true"></span>
+                    <span class="cf-holo-spot-label" aria-hidden="true"><b></b> <span></span></span>
+                </button>
+                <button class="cf-holo-spot" type="button" aria-controls="cf-holo-side" aria-expanded="false" hidden>
+                    <span class="cf-holo-spot-arrow" aria-hidden="true"></span>
+                    <span class="cf-holo-spot-label" aria-hidden="true"><b></b> <span></span></span>
+                </button>
+            </div>
+            <aside class="cf-holo-side" id="cf-holo-side" aria-labelledby="cf-holo-title">
+                <div class="cf-holo-side-head">
+                    <span class="cf-holo-side-rule" aria-hidden="true"></span>
+                    <button class="cf-holo-close" type="button" aria-label="Fechar painel e devolvê-lo à parede">
+                        <span class="cf-holo-close-icon" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="cf-holo-side-scroll">
+                    <h2 class="cf-holo-title" id="cf-holo-title" tabindex="-1"></h2>
+                    <section class="cf-holo-section">
+                        <h3 class="cf-holo-label">Problema</h3>
+                        <p class="cf-holo-problem"></p>
+                    </section>
+                    <section class="cf-holo-section">
+                        <h3 class="cf-holo-label">Solução</h3>
+                        <p class="cf-holo-solution"></p>
+                    </section>
+                    <section class="cf-holo-section">
+                        <h3 class="cf-holo-label">Benefícios</h3>
+                        <ul class="cf-holo-benefits"></ul>
+                    </section>
+                </div>
+            </aside>
+
+            <!-- qualidade visual: AUTO (regulador) ou tier fixo; comportamento em coreflow/hud/quality.js -->
+            <div class="cf-quality">
+                <button class="cf-quality-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cf-quality-menu">
+                    <span class="cf-quality-key">Quality</span>
+                    <span class="cf-quality-value">Auto</span>
+                    <span class="cf-quality-tier"></span>
+                </button>
+                <div class="cf-quality-menu" id="cf-quality-menu" role="menu" aria-label="Qualidade visual" hidden>
+                    <button type="button" role="menuitemradio" aria-checked="true" data-quality="auto">Auto<small>Adaptive</small></button>
+                    <button type="button" role="menuitemradio" aria-checked="false" data-quality="low">Low<small>Lighter</small></button>
+                    <button type="button" role="menuitemradio" aria-checked="false" data-quality="medium">Medium<small>Balanced</small></button>
+                    <button type="button" role="menuitemradio" aria-checked="false" data-quality="high">High<small>Full detail</small></button>
+                    <p class="cf-quality-note"></p>
+                </div>
+                <p class="cf-quality-status" role="status" aria-live="polite"></p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- GSAP: mesma versão do site; aqui só timelines e câmera (sem ScrollTrigger/Lenis) -->
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/gsap.min.js"
+        integrity="sha512-oJ8QbaQThQoJZ7oEv+29jfPM6CcP+zUxh3PKJs1vyOhx0UraUrE7PQgeItu3dOuCJyrzWpoYMsVjkkPEBzbUqw=="
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"
+    ></script>
+
+    <script type="module" src="coreflow/main.js"></script>
+</body>
+</html>

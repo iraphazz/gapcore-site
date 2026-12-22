@@ -1,0 +1,138 @@
+---
+/**
+ * Laboratório da camada visual (Fase 5.5). SÓ EM DESENVOLVIMENTO: o prefixo "_" tira este arquivo do roteamento,
+ * e astro.config.mjs injeta /lab/efeitos apenas no `astro dev`. Não entra no build de produção.
+ * Textos: os de content/*.ts (nada novo); os rótulos "Lab ·" são só desta página.
+ */
+import Base from '../../layouts/Base.astro';
+import DeviceFrame from '../../components/DeviceFrame.astro';
+import PlatformShot from '../../components/PlatformShot.astro';
+import LightField from '../../components/react/LightField';
+import PerspectiveStage from '../../components/react/PerspectiveStage';
+import ConvergeText from '../../components/react/ConvergeText';
+import LabToggle from '../../components/react/lab/LabToggle';
+import { servicos, solucoes } from '../../content/servicos';
+import { contato, processo } from '../../content/site';
+import { platform } from '../../content/platform';
+const logo = '/media/brand/gapcore-simbolo-branco.png';
+---
+
+<Base title="Lab · camada visual" noindex>
+  <style is:global>
+    .lab { position: relative; min-height: 100svh; overflow: clip; border-top: 1px dashed var(--c-line-strong); }
+    .lab__tag { position: absolute; z-index: 6; top: 12px; left: 12px; font-size: var(--fs-xs); color: var(--c-text-3); }
+    .lab__center { position: relative; z-index: 3; display: grid; place-items: center; min-height: 100svh; text-align: center; }
+    .lab__h { font-size: var(--fs-display); letter-spacing: var(--tracking-display); }
+    .lab__tints { display: flex; gap: var(--s-2); justify-content: center; margin-top: var(--s-5); }
+    .lab__tints button, [data-lab-toggle] { font: inherit; font-size: var(--fs-xs); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-line-strong); border-radius: 999px; background: #000; color: var(--c-text); cursor: pointer; }
+    .lab--glass { height: 260svh; }
+    .lab__sticky { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; }
+    .lab__layers { position: relative; height: 140svh; overflow: hidden; }
+    .lab__layer { position: absolute; inset: 0; display: grid; place-items: center; }
+    .lab__big { font-size: clamp(5rem, 18vw, 18rem); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-display); color: rgba(255,255,255,0.08); white-space: nowrap; }
+    .lab__plane { width: 70vmin; height: 70vmin; border-radius: 50%; background: radial-gradient(circle, var(--c-violet-glow), transparent 65%); }
+    .lab__symbol { width: 18vmin; opacity: 0.9; }
+    .lab__fade { position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, var(--c-black)); z-index: 5; }
+    .lab__perspective { padding: 20svh var(--gutter) 30svh; max-width: 1100px; margin-inline: auto; }
+    .lab__converge { min-height: 160svh; display: grid; place-items: center; }
+  </style>
+
+  <section class="lab" id="lab-campo">
+    <span class="lab__tag">Lab · Campo de Luz (LightField, Three.js)</span>
+    <LightField client:visible id="lab-campo-fixo" channel="lab" />
+    <div class="lab__center">
+      <div>
+        <h2 class="lab__h">{solucoes.titulo}</h2>
+        <div class="lab__tints">
+          {['var(--c-violet)', 'var(--c-violet-light)', '#c9b6ff', '#5b2a9e'].map((t) => (
+            <button type="button" data-tint={t}>{t}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab" id="lab-campo-toggle" style="height:70svh;min-height:0">
+    <span class="lab__tag">Lab · Campo de Luz montar/desmontar</span>
+    <LabToggle client:visible which="light-field" />
+  </section>
+
+  <section class="lab lab--glass" id="lab-vidro">
+    <span class="lab__tag">Lab · Vidro (GlassReveal, WebGL2) guiado pela rolagem</span>
+    <div class="lab__sticky"><LabToggle client:visible which="glass" logo={logo} /></div>
+  </section>
+
+  <section class="lab" id="lab-perspectiva">
+    <span class="lab__tag">Lab · Palco em Perspectiva (Framer)</span>
+    <div class="lab__perspective">
+      <PerspectiveStage client:visible start="top bottom" end="center center">
+        <h2 slot="title" class="lab__h">{platform.titulo}</h2>
+        <DeviceFrame label="Captura real da GAPCORE Platform" ratio="1440 / 900">
+          <PlatformShot imagem={platform.telas[0]!.imagem} alt={platform.telas[0]!.alt} />
+        </DeviceFrame>
+      </PerspectiveStage>
+    </div>
+  </section>
+
+  <section class="lab" id="lab-camadas">
+    <span class="lab__tag">Lab · Camadas de Profundidade (parallax-layers)</span>
+    <div class="lab__layers" data-depth-layers>
+      <div class="lab__layer" data-depth="1"><span class="lab__big" aria-hidden="true">{servicos[0]!.nome}</span></div>
+      <div class="lab__layer" data-depth="0.79"><div class="lab__plane"></div></div>
+      <div class="lab__layer" data-depth="0.57"><h2 class="lab__h">{contato.titulo}</h2></div>
+      <div class="lab__layer" data-depth="0.14"><img class="lab__symbol" src={logo} alt="" width="512" height="512" /></div>
+      <div class="lab__fade"></div>
+    </div>
+  </section>
+
+  <section class="lab lab__converge" id="lab-convergencia">
+    <span class="lab__tag">Lab · Convergência (React/Framer)</span>
+    <ConvergeText client:visible text={processo.titulo} className="lab__h" />
+  </section>
+
+  <section class="lab lab__converge" id="lab-convergencia-gsap">
+    <span class="lab__tag">Lab · Convergência (GSAP, scrub)</span>
+    <h2 class="lab__h" data-lab-converge>{servicos[2]!.nome}</h2>
+  </section>
+
+  <section class="lab" id="lab-globo" style="display:grid;place-items:center">
+    <span class="lab__tag">Lab · Globo Three.js (auto: B1/B2 Three, B3/sem WebGL 2D)</span>
+    <canvas data-lab-globe style="width:min(80vw,640px);height:min(80vw,640px)" aria-hidden="true"></canvas>
+    <p data-lab-globe-kind style="color:var(--c-text-3);font-size:var(--fs-xs)"></p>
+  </section>
+
+  <script>
+    import { initDepthLayers } from '../../engine/motion/parallax-layers';
+    import { createConverge } from '../../engine/motion/converge-text';
+    import { prefersReducedMotion } from '../../engine/motion/media';
+    import { LIGHT_FIELD_EVENT } from '../../components/react/LightField';
+
+    document.querySelectorAll<HTMLButtonElement>('[data-tint]').forEach((b) =>
+      b.addEventListener('click', () =>
+        window.dispatchEvent(new CustomEvent(LIGHT_FIELD_EVENT, { detail: { channel: 'lab', tint: b.dataset.tint } })),
+      ),
+    );
+    initDepthLayers(document);
+    const h = document.querySelector<HTMLElement>('[data-lab-converge]');
+    if (h && !prefersReducedMotion()) {
+      const c = createConverge(h);
+      c.tween({ scrollTrigger: { trigger: h.closest('section')!, start: 'top bottom', end: 'center center', scrub: true } });
+    }
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-lab-globe]');
+    const kind = document.querySelector<HTMLElement>('[data-lab-globe-kind]');
+    if (canvas) {
+      void import('../../engine/world/globe-select').then(async ({ createWorldGlobe }) => {
+        const g = await createWorldGlobe(canvas, { dprMax: 1.5 });
+        if (kind) kind.textContent = `globo: ${g.kind}`;
+        let lon = -60;
+        const r = canvas.getBoundingClientRect();
+        const loop = () => {
+          lon += prefersReducedMotion() ? 0 : 0.15;
+          g.draw({ cx: r.width / 2, cy: r.height / 2, r: r.width * 0.4, lon, lat: -15, alpha: 1, brasil: 1, cidade: 1 });
+          requestAnimationFrame(loop);
+        };
+        loop();
+      });
+    }
+  </script>
+</Base>

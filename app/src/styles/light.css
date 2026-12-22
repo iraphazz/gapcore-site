@@ -1,0 +1,25 @@
+/* Luz de transição (engine/light/light-reveal.ts): partes comuns a todos os palcos com luz.
+   O elemento que recebe data-light precisa de position: relative e isolation: isolate. */
+
+/* Fallback em CSS (sem WebGL, nível estático ou B3, contexto perdido): mesma ideia, guiada por --p. */
+[data-light='css']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0;
+  background-color: rgb(10 6 18 / clamp(0, calc((var(--p, 0) - 0.72) * 4), 1));
+  background-image: radial-gradient(
+    ellipse calc(30% + var(--p, 0) * 170%) calc(var(--p, 0) * 240%) at var(--wave-x, 50%) 100%,
+    #0a0612 0%,
+    #0a0612 58%,
+    #2a0e4a 70%,
+    #7b2cbf 80%,
+    #b880ff 88%,
+    #e9dcff 92%,
+    transparent 97%
+  );
+}
+[data-light='css'].is-lit::before { opacity: 1; }
+

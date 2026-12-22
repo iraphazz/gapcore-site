@@ -1,0 +1,21 @@
+---
+const ano = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="site-footer__inner container">
+    <p>© {ano} GAPCORE</p>
+    <a href="/creditos">Créditos e licenças</a>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--c-line);
+    padding-block: var(--s-6);
+    font-size: var(--fs-xs);
+    color: var(--c-text-3);
+  }
+  .site-footer__inner { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+  .site-footer a:hover { color: var(--c-text); }
+</style>

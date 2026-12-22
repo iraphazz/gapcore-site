@@ -1,0 +1,282 @@
+/* ------------------------------------------------------------------ */
+/* GAPCORE World                                                       */
+/* Sem movimento (sem JS ou reduzido): lista vertical — o globo        */
+/* ilustrado parado no passo 1 e as telas reais inteiras nos outros.   */
+/* html.motion: um pin com a luz em arco, o globo e o encaixe nas      */
+/* telas reais, e o ponto que voa até o Kanban.                        */
+/* ------------------------------------------------------------------ */
+
+.world { padding-block: 0; background: linear-gradient(var(--c-after), var(--c-after) 70%, var(--c-black)); }
+
+.world__pin {
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--s-10) var(--s-8);
+  background:
+    radial-gradient(80% 45% at 40% 0%, rgb(123 44 191 / 0.22), transparent 70%),
+    var(--c-after);
+}
+/* Céu do World (Fase 5.5, camadas de profundidade): pontos de luz e névoa em CSS, material próprio. Decorativo. */
+.world__ceu {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.world__ceu > div { position: absolute; inset: 0 0 -40%; }
+.world__ceu-estrelas {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgb(233 220 255 / 0.55), transparent 60%),
+    radial-gradient(1px 1px at 34% 62%, rgb(233 220 255 / 0.35), transparent 60%),
+    radial-gradient(1.5px 1.5px at 71% 27%, rgb(233 220 255 / 0.5), transparent 60%),
+    radial-gradient(1px 1px at 86% 71%, rgb(233 220 255 / 0.3), transparent 60%),
+    radial-gradient(1px 1px at 52% 9%, rgb(233 220 255 / 0.4), transparent 60%),
+    radial-gradient(1.5px 1.5px at 23% 84%, rgb(184 128 255 / 0.45), transparent 60%);
+  background-size: 420px 380px;
+  opacity: 0.7;
+}
+.world__ceu-nevoa {
+  background:
+    radial-gradient(50% 30% at 75% 35%, rgb(123 44 191 / 0.16), transparent 70%),
+    radial-gradient(40% 25% at 15% 70%, rgb(184 128 255 / 0.08), transparent 70%);
+}
+.is-reduced .world__ceu, html:not(.motion) .world__ceu { display: none; }
+
+.world__light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: none;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.world__intro .section-heading { margin-bottom: var(--s-8); }
+
+/* Moldura principal, globo, nota e marcador: só no palco com movimento. */
+.world__view,
+.world__marker { display: none; }
+
+.world__kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-2);
+}
+.world__view { min-width: 0; }
+.world__kicker-mod { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-text-3); font-weight: var(--fw-regular); }
+
+.world__bar-selo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0.125rem var(--s-3);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+/* O selo exigido para o CRM de destino: mesmo selo da Platform. */
+.world__bar-selo.is-ilustrativo {
+  border-color: rgb(184 128 255 / 0.35);
+  background: rgb(157 78 221 / 0.14);
+  color: var(--c-violet-light);
+}
+html:not(.js) .world__tema { display: none; }
+
+.world__palco { position: relative; }
+.world__layers { position: absolute; inset: 0; background: #0b0814; }
+.world__layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+}
+.world__img,
+.world__img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.world__img { position: absolute; inset: 0; transform-origin: 50% 50%; }
+
+/* World → CRM (MotionPath): o SVG cobre a tela na escala da captura (1440×900). */
+.world__voo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.world__voo-rastro {
+  fill: none;
+  stroke: #e9dcff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px rgb(184 128 255 / 0.9));
+}
+.world__voo-ponto { fill: #f4ecff; filter: drop-shadow(0 0 8px #b880ff); }
+.world__voo-halo { fill: rgb(184 128 255 / 0.28); }
+.world__voo-alvo { fill: none; stroke: #b880ff; stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0; }
+
+/* O globo ilustrado sai um pouco da área da moldura (atmosfera) e nunca recebe cliques. */
+.world__globo {
+  position: absolute;
+  /* folga para a atmosfera: o halo nunca encosta na borda do canvas */
+  inset: -40% -30%;
+  z-index: 3;
+  width: 160%;
+  height: 180%;
+  pointer-events: none;
+}
+.world__ilustracao {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--s-4);
+  z-index: 4;
+  font-size: var(--fs-xs);
+  color: var(--c-text-3);
+  text-align: center;
+}
+.world__ilustracao span {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-2);
+}
+.world__nota-tela { margin-top: var(--s-3); min-height: 2.6em; font-size: var(--fs-xs); color: var(--c-text-3); }
+
+/* Passos */
+.world__passos { position: relative; display: grid; gap: var(--s-9); }
+.world__passo-btn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-4);
+  width: 100%;
+}
+.world__passo-n {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--c-violet-light);
+  font-variant-numeric: tabular-nums;
+}
+.world__passo-txt { display: grid; gap: var(--s-2); }
+.world__passo-titulo { font-size: var(--fs-h3); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-title); }
+.world__passo-texto { font-size: var(--fs-sm); color: var(--c-text-2); max-width: 40rem; }
+.world__passo-shots { display: grid; gap: var(--s-5); margin-top: var(--s-5); }
+.world__passo-globo { margin-top: var(--s-5); }
+.world__globo-estatico { display: block; width: 100%; max-width: 36rem; aspect-ratio: 1; margin-inline: auto; }
+.world__passo-globo figcaption { font-size: var(--fs-xs); color: var(--c-text-3); text-align: center; }
+html:not(.js) .world__passo-globo { display: none; }
+
+/* Rodapé de transparência (ODbL, cobertura, beta) */
+.world__rodape { padding-block: var(--s-8) var(--s-10); }
+.world__nota { max-width: 52rem; font-size: var(--fs-sm); color: var(--c-text-2); }
+.world__transparencia { margin-top: var(--s-3); font-size: var(--fs-xs); color: var(--c-text-3); }
+
+/* ------------------------------------------------------------------ */
+/* Palco com movimento                                                 */
+/* ------------------------------------------------------------------ */
+.motion .world__pin {
+  height: 100svh;
+  min-height: 34rem;
+  padding: var(--header-h) 0 0;
+  overflow: hidden;
+  background: var(--c-black);
+}
+.motion .world__light { display: block; }
+.motion .world__intro {
+  position: absolute;
+  inset: var(--header-h) 0 0;
+  display: grid;
+  align-content: center;
+}
+.motion .world__intro .section-heading { margin-bottom: 0; }
+.motion .world__stage {
+  max-width: calc(var(--container-wide) + var(--gutter) * 2);
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(16rem, 1fr);
+  gap: var(--s-7);
+  align-items: center;
+  visibility: hidden;
+  opacity: 0;
+}
+.motion .world__view { display: block; }
+.motion .world__palco {
+  width: min(100%, calc((100svh - var(--header-h) - 10rem) * 1.6));
+  margin-inline: auto;
+}
+.motion .world__device { visibility: hidden; opacity: 0; }
+.motion .world__passo-shots,
+.motion .world__passo-globo { display: none; }
+.motion .world__passos { gap: 0; }
+.motion .world__passo-btn {
+  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity var(--d-base) var(--ease-out);
+}
+.motion .world__passo-btn:hover { opacity: 0.8; }
+.motion .world__passo-btn:focus-visible { outline: 2px solid var(--c-violet-light); outline-offset: -2px; }
+.motion .world__passo.is-active .world__passo-btn { opacity: 1; }
+.motion .world__passo-titulo { font-size: var(--fs-body); }
+.motion .world__passo-texto {
+  display: block;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height var(--d-slow) var(--ease-out), opacity var(--d-base) var(--ease-out);
+}
+.motion .world__passo.is-active .world__passo-texto { max-height: 9rem; opacity: 1; }
+.motion .world__marker {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgb(184 128 255 / 0.28);
+  border-left: 2px solid var(--c-violet-light);
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, rgb(157 78 221 / 0.16), rgb(157 78 221 / 0.04));
+  pointer-events: none;
+}
+
+@media (max-width: 1023px) {
+  .motion .world__stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: var(--s-5);
+  }
+  .motion .world__palco { width: min(100%, calc((100svh - var(--header-h) - 17rem) * 1.6)); }
+  .motion .world__passos { display: grid; }
+  .motion .world__passo { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity var(--d-base) var(--ease-out), visibility 0s linear var(--d-base); }
+  .motion .world__passo.is-active { visibility: visible; opacity: 1; transition-delay: 0s; }
+  .motion .world__passo-btn { opacity: 1; padding: 0; cursor: default; }
+  .motion .world__marker { display: none; }
+}
+@media (max-width: 767px) {
+  .motion .world__kicker { font-size: var(--fs-xs); }
+  .motion .world__palco { width: 100%; }
+  .world__tema [data-label] { display: none; }
+}

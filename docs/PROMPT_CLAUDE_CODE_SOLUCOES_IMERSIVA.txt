@@ -1,0 +1,179 @@
+GAPCORE V2: AJUSTE 5.5.1, SOLUÇÕES IMERSIVA
+Prompt de execução autônoma para o Claude Code
+Diretório: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2\app
+
+======================================================================
+0. CONTEXTO
+======================================================================
+
+A Fase 5.5 (camada visual) está implementada. Registro completo em app\docs\CAMADA_VISUAL.md.
+
+O dono revisou Soluções e quer outra composição. O pedido dele, nas palavras dele:
+  "Depois do hero, onde vem soluções, quero um efeito do animation scroll, já juntando com um parallax direto pro carrossel. O carrossel eu quero que ocupe toda a tela, e os escritos vão aparecendo conforme a gente passa o carrossel. Quero sentir mais o parallax scrolling."
+
+O que ele viu e NÃO quer mais (vídeo de revisão):
+  - o carrossel numa moldura à esquerda e um painel de texto à direita, com abas em linha: parece "card + painel", layout de template;
+  - o parallax quase não se percebe.
+
+Este ajuste mexe SÓ na seção Soluções e na passagem Hero → Soluções. A Fase 6 não é iniciada.
+
+Todas as regras permanentes continuam valendo:
+  - seção 2 do PROMPT_CLAUDE_CODE_CAMADA_VISUAL.txt (em gapcore-v2\docs\);
+  - as regras de licença;
+  - o orçamento WebGL;
+  - o movimento reduzido;
+  - a honestidade nos testes.
+
+======================================================================
+1. MODO DE EXECUÇÃO
+======================================================================
+
+- Autônomo: execute tudo, teste e corrija sem pedir aprovações intermediárias.
+- Antes de alterar, faça backup de app (sem node_modules, dist e .astro) em Gapcorev2\backup-pre-solucoes-imersiva\.
+- Nada de commit, push ou publicação.
+- Porta 4321, nunca 5500.
+- PRESERVAR, sem editar por dentro:
+    - warp-carousel.ts e cards.ts (use só a API pública: setIndex, setAutoplay, onIndexChange, destroy, e o que mais já for público);
+    - o motor do Particle Agent;
+    - hero-transition.ts, light-reveal.ts e presets.ts.
+  O adaptador continua sendo engine\warp\solucoes.ts.
+- Não invente texto. Todo o conteúdo vem de content\servicos.ts, como está hoje: nome, linhaCurta, inclui, condicaoTexto, ligações.
+- Registre cada decisão e cada resultado numa seção nova "5.5.1 Soluções imersiva" do app\docs\CAMADA_VISUAL.md.
+
+======================================================================
+2. A NOVA SEQUÊNCIA (desktop ≥ 1024 px, com movimento)
+======================================================================
+
+Uma única sequência presa na tela (pin), em três atos, guiada pela rolagem.
+
+ATO 1: ENTRADA (técnica do Container Scroll Animation + parallax)
+  Referência: gapcore-v2\referencias\21st-dev\container-scroll-animation.txt
+  - Assim que a transição de luz do Hero termina, o título "Soluções" e a linha de apoio aparecem.
+  - Abaixo do título surge o "palco" do carrossel, que vem em perspectiva:
+      - perspective de 1000px;
+      - rotateX de 20° para 0°;
+      - escala de 1,05 para 1;
+      - o título sobe (translateY de 0 para cerca de -100px) e some.
+  - Em vez de o palco parar numa moldura, ele CONTINUA crescendo até ocupar a tela inteira (edge-to-edge, 100vw × 100svh, sem borda nem cantos arredondados no fim).
+    É a "câmera entrando" no carrossel.
+  - Ao mesmo tempo, parallax forte em camadas com profundidades bem diferentes (o dono quer SENTIR o efeito):
+      - Camada de fundo (mais lenta): o Campo de Luz e um halo violeta.
+      - Camadas intermediárias: 2 ou 3 planos de luz e fios violeta (CSS/SVG próprios) e o nome gigante "CoreFlow", em velocidades diferentes.
+      - Camada frontal (mais rápida): o título "Soluções", que sai por cima.
+      - Ordem de grandeza: diferença de 40% a 120% de deslocamento entre a camada mais lenta e a mais rápida ao longo do ato.
+      - Use engine\motion\parallax-layers.ts (data-depth), ampliando a amplitude. Se o módulo limitar isso, estenda-o com uma opção de amplitude, sem quebrar os usos atuais.
+  - Material: só elementos próprios (luz, tipografia, partículas, símbolo da marca). Nenhuma imagem de terceiros e nenhuma geração de imagem.
+
+ATO 2: CARROSSEL EM TELA CHEIA, COM O TEXTO SURGINDO CONFORME A ROLAGEM
+  - O Warp Carousel ocupa a tela inteira (100vw × 100svh). O fundo vazio da seção deixa de existir: o próprio carrossel é o ambiente.
+  - Faça o tamanho em tela cheia por CSS no contêiner [data-warp-stage] e confirme que o motor redimensiona o canvas sozinho (ResizeObserver ou o evento de resize que ele já trate).
+    Se ele não redimensionar sozinho, use uma chamada pública de resize, se houver. Se não houver, monte o carrossel já no tamanho final (montagem tardia, depois do ato 1). Não edite o motor.
+  - A rolagem continua percorrendo os 4 serviços (CoreFlow, CoreMedia, Desenvolvimento Web, Tráfego Pago), como no pin atual (SOLUCOES_PIN), com o giro automático desligado durante o pin.
+    Ajuste as durações para caber o ato 1 e dar tempo de leitura: cerca de 1 tela por serviço. Registre os valores.
+  - TEXTO SEM PAINEL E SEM CAIXA:
+      - Remova o painel da direita e as abas em linha.
+      - O texto de cada serviço flutua SOBRE o carrossel, numa área de leitura que não cobre o card central.
+        Sugestão: coluna inferior esquerda ou faixa lateral, com um gradiente escuro suave de legibilidade vindo da borda (não um retângulo).
+        Escolha pela medição das capturas e registre a escolha.
+      - Dentro de cada serviço, os elementos ENTRAM EM SEQUÊNCIA conforme a rolagem avança naquele trecho (scrub, não por tempo):
+          1. número e nome do serviço;
+          2. linha curta;
+          3. "O que inclui", com os itens surgindo um a um (stagger ligado à rolagem);
+          4. condição comercial e ligação, se houver.
+        Cada camada de texto tem uma profundidade (data-depth) diferente, então o texto também tem parallax próprio.
+        Ao passar para o próximo serviço, o texto anterior sai (sobe com fade) antes de o novo começar a entrar.
+      - O nome gigante do serviço continua ao fundo, atrás do card, com a convergência de letras na troca.
+  - NAVEGAÇÃO ACESSÍVEL (substitui as abas):
+      - um índice mínimo 01 · 02 · 03 · 04, com o nome do serviço, numa borda da tela (vertical na lateral, ou no rodapé do palco), mostrando o progresso;
+      - mantém semântica e teclado (tablist com setas ou lista de botões com aria-current);
+      - o clique e as setas levam a rolagem até o serviço (goTo atual);
+      - aria-live="polite" anuncia o serviço ativo.
+  - Regras comerciais continuam visíveis no texto do serviço:
+      - Desenvolvimento Web é contratação personalizada;
+      - Tráfego Pago não está incluído automaticamente.
+
+ATO 3: SAÍDA
+  - No fim do quarto serviço, o carrossel recua levemente (escala ~0,92, um pouco de rotateX negativo, fade para o preto) e a seção solta o pin para a Platform, sem corte seco.
+
+======================================================================
+3. CORREÇÕES QUE APARECERAM NO VÍDEO (verifique e corrija)
+======================================================================
+
+a) SINCRONIA CARD × TEXTO:
+   - no vídeo, o texto "CoreFlow" aparece com o card "04" no centro;
+   - "CoreMedia" aparece com o "01";
+   - "Tráfego Pago" aparece com o "02" e depois o "03".
+   Descubra se o número exibido no card corresponde ao serviço e se o índice do card central bate com o texto ativo (possível deslocamento de 1 entre o setIndex/onIndexChange e a ordem dos cards em cards.ts).
+   O card no centro e o texto mostrado devem ser SEMPRE do mesmo serviço. Corrija no adaptador (solucoes.ts ou na montagem dos cards via API), não no motor. Registre a causa.
+
+b) CONVERGÊNCIA DO TÍTULO "Soluções":
+   - no vídeo, a palavra aparece espalhada e com caracteres estranhos ("S o · u ç õ – s"), e assim permanece em mais de um quadro;
+   - confira se a convergência termina com a palavra correta e legível;
+   - confira se não aparecem pontos ou traços que não fazem parte do texto;
+   - confira se a palavra não fica "presa" no meio do caminho quando a rolagem para.
+   Com scrub, o estado final deve ser alcançado antes de o título sair de cena.
+
+======================================================================
+4. CELULAR E TABLET (< 1024 px)
+======================================================================
+
+- Composição própria, sem pin longo que prenda a rolagem.
+- Ato 1 simplificado: o palco entra só com escala e translação (rotateX ≤ 8°) e parallax de no máximo 2 camadas.
+- Carrossel com largura total da tela e altura ~70svh.
+- O texto do serviço ativo aparece abaixo, com os elementos entrando em sequência por revelação ao entrar na tela (não por scrub de pin).
+- O índice 01–04 fica acima do texto.
+- A troca de serviço acontece pelo swipe e pelos controles do próprio carrossel, e pelo índice.
+
+======================================================================
+5. MOVIMENTO REDUZIDO (prevalece sobre tudo acima)
+======================================================================
+
+- Sem pin, sem perspectiva, sem parallax, sem scrub, sem convergência.
+- Título "Soluções" estático.
+- Carrossel em tela cheia, parado, navegável pelos próprios controles e pelo índice.
+- O texto do serviço ativo completo, estático, legível.
+- A troca de serviço é instantânea ou com fade de no máximo 200 ms, com aria-live="polite".
+- Fundo em gradiente CSS. Sem JS: as quatro frentes em lista, como hoje.
+
+======================================================================
+6. DESEMPENHO E ORÇAMENTO WEBGL
+======================================================================
+
+- Com o carrossel em tela cheia, o Campo de Luz de Soluções fica escondido atrás dele. Use-o só no ato 1; no ato 2, ele cede ao gl-budget (para de renderizar).
+  O pico continua no máximo 2 cenas pesadas, contando o Particle Agent na passagem Hero → Soluções.
+- Meça o FPS e o pior quadro no ato 2 em 1920×1080 e 1440×900. O canvas do carrossel ficou maior; registre a diferença em relação à medição anterior.
+- Animações de texto só com transform e opacity. Nada de animar filter: blur em muitos elementos ao mesmo tempo.
+- Nenhum aumento relevante do JS inicial.
+
+======================================================================
+7. VERIFICAÇÃO (regras da seção 10 do prompt da Fase 5.5)
+======================================================================
+
+Execute e registre na tabela de validação do CAMADA_VISUAL.md, com status, método e evidência. Nunca afirme algo que não executou.
+
+1.  npm run build sem erros novos.
+2.  Console limpo, rolando a página inteira.
+3.  Capturas da sequência inteira (ato 1 no início, no meio e no fim; cada um dos 4 serviços com o texto completo; saída) em 1920, 1440, 1024, 390 e 360, salvas em app\docs\capturas-camada-visual\solucoes-imersiva\.
+4.  Sincronia: em cada um dos 4 serviços, o card central e o texto são do mesmo serviço. Verifique por script (índice do carrossel × painel ativo) e por captura.
+5.  O título "Soluções" termina legível e correto.
+6.  Parallax perceptível: meça e registre o deslocamento de cada camada no ato 1 (em px, no início e no fim).
+7.  Movimento reduzido e ?nogl: sem pin, tudo legível, nada vazio.
+8.  Teclado: índice navegável, foco visível, o serviço é anunciado.
+9.  Pico do gl-budget ≤ 2, Lenis = 1, sem rolagem horizontal (innerWidth igual à largura da janela) no celular.
+10. Regressões: Hero, Platform e World funcionam como antes. O pin da Platform começa no lugar certo depois do novo pin de Soluções.
+
+======================================================================
+8. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. Arquivos alterados.
+  2. Como ficaram os 3 atos.
+  3. A causa e a correção da sincronia card × texto.
+  4. A causa e a correção do título "Soluções".
+  5. Durações do pin e a posição do texto escolhida.
+  6. Resultados da verificação, separando o executado do não executado.
+  7. Pendências.
+  8. A confirmação de backup e de que não houve commit.
+
+Não inicie a Fase 6.

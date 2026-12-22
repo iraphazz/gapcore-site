@@ -1,0 +1,54 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  variant?: 'primary' | 'ghost';
+  external?: boolean;
+}
+
+const { href, variant = 'primary', external = false, class: className, ...rest } = Astro.props;
+const ext = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+---
+
+<a href={href} class:list={['btn', `btn--${variant}`, className]} {...ext} {...rest}>
+  <span class="btn__label"><slot /></span>
+</a>
+
+<style>
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: 3rem;
+    padding: 0 var(--s-5);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    transition:
+      background-color var(--d-base) var(--ease-out),
+      border-color var(--d-base) var(--ease-out),
+      box-shadow var(--d-base) var(--ease-out),
+      color var(--d-base) var(--ease-out);
+  }
+  .btn--primary {
+    background: var(--c-text);
+    color: var(--c-black);
+    box-shadow: 0 0 0 0 var(--c-violet-glow);
+  }
+  .btn--primary:hover {
+    box-shadow: 0 0 2.5rem 0.25rem var(--c-violet-glow);
+  }
+  .btn--ghost {
+    border: 1px solid var(--c-line-strong);
+    color: var(--c-text);
+  }
+  .btn--ghost:hover {
+    border-color: var(--c-violet-light);
+    background: var(--c-violet-soft);
+  }
+</style>

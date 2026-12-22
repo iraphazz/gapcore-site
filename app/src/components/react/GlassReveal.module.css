@@ -1,0 +1,25 @@
+/* O canvas ocupa só a área do logo (nunca a tela inteira). O fundo preto do shader some com screen sobre o Campo de Luz. */
+.glass {
+  position: relative;
+  /* sem isolation: o screen do canvas precisa misturar com o Campo de Luz atrás */
+  width: min(60vmin, 520px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  user-select: none;
+}
+.glass canvas { mix-blend-mode: screen; z-index: 1; }
+.mask {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40%;
+  height: 40%;
+  background-color: var(--c-text);
+  -webkit-mask: var(--glass-logo) center / contain no-repeat;
+  mask: var(--glass-logo) center / contain no-repeat;
+  opacity: 0;
+  transition: opacity var(--d-base) var(--ease-out);
+}
+/* Sem WebGL2 (ou sem JS): a marca aparece como máscara branca. */
+.maskOn,
+:global(html:not(.js)) .mask { opacity: 1; }

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../sections/Hero.astro';
+import Solucoes from '../sections/Solucoes.astro';
+import Platform from '../sections/Platform.astro';
+import World from '../sections/World.astro';
+import Projetos from '../sections/Projetos.astro';
+import Processo from '../sections/Processo.astro';
+import Sobre from '../sections/Sobre.astro';
+import Contato from '../sections/Contato.astro';
+import Universo from '../sections/Universo.astro';
+import { flags } from '../content/flags';
+---
+
+<Base>
+  {flags.hero && <Hero />}
+  {flags.solucoes && <Solucoes />}
+  {flags.platform && <Platform />}
+  {flags.world && <World />}
+  {flags.projetos && <Projetos />}
+  {flags.processo && <Processo />}
+  {flags.sobre && <Sobre />}
+  {flags.contato && <Contato />}
+  {flags.universo && <Universo />}
+</Base>

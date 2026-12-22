@@ -1,0 +1,159 @@
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-top: var(--header-h);
+  overflow: hidden;
+  isolation: isolate;
+  /* O preto puro mora aqui (e não no palco) para a luz poder nascer atrás da figura. */
+  background: var(--c-black);
+}
+
+/* Metade direita: palco da figura, sobre preto puro. Poster e canvas por cima. */
+.hero__stage {
+  position: absolute;
+  inset: 0 0 0 50%;
+  z-index: -1;
+  container-type: size;
+  /* Quadrado da figura: espelha FRAME.boxW/boxH de engine/particles/framing.ts */
+  --fig-box: min(95cqw, 92cqh);
+}
+/* A figura já saiu na transição de luz: o canvas sai da tela e o motor pausa sozinho. */
+.hero__stage.is-off .hero__canvas { display: none; }
+
+/* O poster é a figura sobre preto: em "screen" o preto some e só a luz soma. */
+.hero__poster {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--fig-box);
+  height: var(--fig-box);
+  translate: -50% -50%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity var(--d-fig-handoff) var(--ease-soft) var(--d-fig-handoff-delay);
+}
+.hero__stage.is-live .hero__poster { opacity: 0; }
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--d-base) var(--ease-soft);
+}
+.hero__canvas.is-live { opacity: 1; }
+
+/* Entrada do título: escondido só até a fonte chegar (o JS remove .hero-intro).
+   Salvaguarda: se o JS falhar, o título aparece sozinho. */
+.hero-intro .hero__title {
+  visibility: hidden;
+  animation: hero-title-failsafe 0s linear 1.5s forwards;
+}
+@keyframes hero-title-failsafe {
+  to { visibility: visible; }
+}
+
+.hero__content { position: relative; }
+
+.hero__text {
+  max-width: min(40rem, 50%);
+  display: grid;
+  gap: var(--s-5);
+}
+
+.hero__badge {
+  justify-self: start;
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--c-text-2);
+}
+
+.hero__title {
+  font-size: var(--fs-display);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+}
+
+.hero__lead {
+  max-width: 34rem;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-light);
+  color: var(--c-text-2);
+}
+
+.hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+/* < 768: figura no topo (~55% da altura inicial), texto e CTAs abaixo */
+@media (max-width: 767px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: var(--s-8);
+  }
+  .hero__stage {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 55svh;
+    margin-top: calc(var(--header-h) * -1);
+  }
+  .hero__text { max-width: none; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero__text { max-width: 55%; }
+  .hero__stage { inset: 0 0 0 45%; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Luz de transição Hero → Soluções (diretriz visual, seção 4)          */
+/* ------------------------------------------------------------------ */
+
+/* WebGL (engine/light/light-reveal.ts). Escondido em repouso: com p = 0 nada aparece além do preto. */
+.hero__light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Fallback em CSS da luz: styles/light.css (compartilhado com a Platform). */
+
+/* Abertura de Soluções. Sem pin (sem JS ou movimento reduzido): bloco estático já na cor final. */
+.solucoes-abertura {
+  padding-block: var(--s-10) var(--s-8);
+  background:
+    radial-gradient(70% 90% at 50% 0%, rgb(123 44 191 / 0.28), transparent 70%),
+    var(--c-after);
+}
+.solucoes-abertura .container .section-heading { margin-bottom: 0; }
+
+/* Com a transição: a abertura fica sobre o Hero fixo e entra pela linha do tempo. */
+.has-hero-light .hero-pin { position: relative; }
+.has-hero-light .solucoes-abertura {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding-block: var(--header-h) 0;
+  background: none;
+  visibility: hidden;
+  opacity: 0;
+}

@@ -1,0 +1,23 @@
+.stage {
+  position: relative;
+  perspective: 1000px;
+}
+.title { text-align: center; margin-bottom: var(--s-6); }
+/* Moldura: o vidro escuro do DeviceFrame já é a moldura; aqui só o fio de luz violeta e a sombra em camadas. */
+.card {
+  position: relative;
+  transform-origin: 50% 0%;
+  border-radius: var(--r-lg);
+  will-change: transform;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  z-index: 2;
+  height: 1px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: linear-gradient(90deg, transparent, var(--c-violet-light) 35%, var(--c-violet) 65%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}

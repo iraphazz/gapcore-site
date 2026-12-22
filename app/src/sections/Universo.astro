@@ -1,0 +1,12 @@
+---
+// Desligada em flags.ts até a autorização para copiar experiences/universo (seção 6.9).
+import Button from '../components/Button.astro';
+import { universo } from '../content/site';
+---
+
+<section class="section universo" id="universo" aria-labelledby="universo-title">
+  <div class="container" style="text-align:center; display:grid; justify-items:center; gap:var(--s-5);">
+    <h2 id="universo-title" style="font-size:var(--fs-h2); letter-spacing:var(--tracking-title);">{universo.convite}</h2>
+    <Button href={universo.href} variant="ghost" data-universo-link>{universo.cta}</Button>
+  </div>
+</section>

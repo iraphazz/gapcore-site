@@ -1,0 +1,11 @@
+---
+/** CTA principal com efeito magnético (engine/motion/magnetic.ts). Sem JS ou com movimento reduzido, é um Button comum. */
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+
+type Props = ComponentProps<typeof Button> & { strength?: number };
+
+const { strength = 0.3, ...rest } = Astro.props;
+---
+
+<Button {...rest} data-magnetic={strength}><slot /></Button>

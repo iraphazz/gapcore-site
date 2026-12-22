@@ -1,0 +1,22 @@
+---
+/** Captura real da Platform ou do World (public/media/<pasta>): AVIF com WebP de reserva, 1600 e 2880 px. */
+interface Props {
+  imagem: string;
+  alt: string;
+  tema?: 'night' | 'sunrise';
+  /** Pasta em public/media: 'platform' (padrão) ou 'world'. */
+  pasta?: 'platform' | 'world';
+  sizes?: string;
+  class?: string;
+  /** Primeira tela visível: sem lazy. */
+  eager?: boolean;
+}
+const { imagem, alt, tema = 'night', sizes = '(min-width: 1024px) 62vw, 100vw', class: cls, eager = false, pasta = 'platform' } = Astro.props;
+const src = (w: number, ext: string) => `/media/${pasta}/${tema}/${imagem}-${w}.${ext}`;
+const set = (ext: string) => `${src(1600, ext)} 1600w, ${src(2880, ext)} 2880w`;
+---
+
+<picture class={cls} data-shot={imagem}>
+  <source type="image/avif" srcset={set('avif')} sizes={sizes} />
+  <img src={src(1600, 'webp')} srcset={set('webp')} sizes={sizes} width="1600" height="1000" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+</picture>

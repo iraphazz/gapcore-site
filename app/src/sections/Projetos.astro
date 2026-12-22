@@ -1,0 +1,60 @@
+---
+import '../styles/sections/projetos.css';
+import SectionHeading from '../components/SectionHeading.astro';
+import Badge from '../components/Badge.astro';
+import { flags } from '../content/flags';
+import { projetos } from '../content/projetos';
+
+const demos = [
+  { titulo: 'GAPCORE Platform', texto: 'CRM, equipe e módulos por papel.', href: '#platform', status: 'disponivel' as const },
+  { titulo: 'GAPCORE World', texto: 'Negócios mapeados por região, direto para o funil.', href: '#world', status: 'beta' as const },
+];
+---
+
+<section class="section projetos" id="projetos" aria-labelledby="projetos-title">
+  <div class="container">
+    <SectionHeading id="projetos-title" eyebrow="Projetos" title="Demonstrações" lead="Produtos desenvolvidos pela própria GAPCORE." />
+
+    <ul class="projetos__demos" role="list">
+      {
+        demos.map((d) => (
+          <li data-reveal>
+            <a class="demo" href={d.href}>
+              <span class="demo__titulo">{d.titulo}</span>
+              <span class="demo__texto">{d.texto}</span>
+              <Badge status={d.status} />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      /* Fase 5.5: pin horizontal sem cartões (engine/projetos/projetos-horizontal.ts). Só com projetos reais e a flag. */
+      flags.projetosHorizontal && flags.projetosClientes && (
+        <ul class="projetos__trilho" role="list" data-projetos-trilho>
+          {projetos.map((p) => (
+            <li class="projetos__painel" data-depth-layers data-depth-drive="external">
+              <p class="projetos__cliente" data-depth="0.2">{p.cliente}</p>
+              <h3 class="projetos__titulo" data-depth="0.6">{p.titulo}</h3>
+              <p class="projetos__resumo" data-depth="0.35">{p.resumo}</p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      !flags.projetosHorizontal && flags.projetosClientes && (
+        <ul class="projetos__clientes" role="list">
+          {projetos.map((p) => (
+            <li data-reveal>
+              <h3>{p.titulo}</h3>
+              <p>{p.cliente}</p>
+              <p>{p.resumo}</p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</section>

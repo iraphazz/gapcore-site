@@ -1,0 +1,55 @@
+---
+interface Props {
+  id: string;
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: 'start' | 'center';
+  /** false quando outra animação cuida da entrada (ex.: a abertura de Soluções na transição do Hero). */
+  reveal?: boolean;
+}
+
+const { id, eyebrow, title, lead, align = 'start', reveal = true } = Astro.props;
+---
+
+<header class:list={['section-heading', `section-heading--${align}`]} data-reveal={reveal ? '' : undefined}>
+  {eyebrow && <p class="section-heading__eyebrow">{eyebrow}</p>}
+  <h2 id={id} class="section-heading__title">{title}<slot name="after-title" /></h2>
+  {lead && <p class="section-heading__lead">{lead}</p>}
+</header>
+
+<style>
+  .section-heading {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 48rem;
+    margin-bottom: var(--s-8);
+  }
+  .section-heading--center {
+    margin-inline: auto;
+    text-align: center;
+    justify-items: center;
+  }
+  .section-heading__eyebrow {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--c-violet-light);
+  }
+  .section-heading__title {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-title);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .section-heading--center .section-heading__title { justify-content: center; }
+  .section-heading__lead {
+    font-size: var(--fs-lead);
+    font-weight: var(--fw-light);
+    color: var(--c-text-2);
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+import { nav, hero, whatsappUrl } from '../content/site';
+import { flags } from '../content/flags';
+
+const items = nav.filter((item) => flags[item.secao]);
+---
+
+<header class="site-header">
+  <div class="site-header__inner container">
+    <a href="/" class="site-header__brand" aria-label="GAPCORE, início">
+      <img src="/media/brand/gapcore-simbolo-branco.png" alt="" width="231" height="162" />
+      <span>GAPCORE</span>
+    </a>
+    <nav aria-label="Principal" class="site-header__nav">
+      <ul role="list">
+        {items.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+    <a class="site-header__cta" href={whatsappUrl()} target="_blank" rel="noopener noreferrer">{hero.ctaPrincipal}</a>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-header);
+    height: var(--header-h);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .site-header__inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--s-6);
+    max-width: calc(var(--container-wide) + var(--gutter) * 2);
+  }
+  .site-header__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-eyebrow);
+    font-size: var(--fs-sm);
+  }
+  .site-header__brand img { width: 1.75rem; height: auto; }
+  .site-header__nav { margin-left: auto; }
+  .site-header__nav ul { display: flex; gap: var(--s-6); }
+  .site-header__nav a {
+    font-size: var(--fs-sm);
+    color: var(--c-text-2);
+    transition: color var(--d-fast) var(--ease-out);
+  }
+  .site-header__nav a:hover { color: var(--c-text); }
+  .site-header__cta {
+    padding: var(--s-2) var(--s-4);
+    border: 1px solid var(--c-line-strong);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    transition: border-color var(--d-base) var(--ease-out), background-color var(--d-base) var(--ease-out);
+  }
+  .site-header__cta:hover { border-color: var(--c-violet-light); background: var(--c-violet-soft); }
+
+  @media (max-width: 1023px) {
+    .site-header__nav { display: none; }
+    .site-header__cta { margin-left: auto; }
+  }
+</style>

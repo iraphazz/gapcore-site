@@ -1,0 +1,24 @@
+{
+  "overpass": {
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "cidade": "Florianópolis (SC)",
+    "ibge": 4205407,
+    "consulta": "[out:json][timeout:70];\narea[\"IBGE:GEOCODIGO\"=\"4205407\"][\"boundary\"=\"administrative\"]->.city;\n(\n  nwr[\"shop\"][\"name\"](area.city);\n  nwr[\"amenity\"~\"^(restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|pharmacy|clinic|dentist|doctors|veterinary|fuel|car_wash|car_rental|bank|marketplace|coworking_space|driving_school|language_school)$\"][\"name\"](area.city);\n  nwr[\"office\"~\"^(company|estate_agent|lawyer|accountant|insurance|it|architect|advertising_agency|consulting)$\"][\"name\"](area.city);\n  nwr[\"craft\"][\"name\"](area.city);\n  nwr[\"tourism\"~\"^(hotel|motel|hostel|guest_house)$\"][\"name\"](area.city);\n  nwr[\"leisure\"~\"^(fitness_centre|sports_centre|dance)$\"][\"name\"](area.city);\n);\nout center tags 2500;",
+    "baixado_em": "2026-12-21T15:51:46-0300",
+    "osm_base": "2026-12-21T18:49:46Z",
+    "elementos": 2500,
+    "segundos": 72.7,
+    "licenca": "ODbL — © colaboradores do OpenStreetMap"
+  },
+  "ibge": {
+    "base": "https://servicodados.ibge.gov.br/api",
+    "arquivos": {
+      "estados.json": "/v1/localidades/estados?orderBy=nome",
+      "municipios-42.json": "/v1/localidades/estados/42/municipios?orderBy=nome",
+      "malha-br-ufs-minima.json": "/v3/malhas/paises/BR?formato=application/vnd.geo+json&intrarregiao=UF&qualidade=minima",
+      "malha-uf-42.json": "/v3/malhas/estados/42?formato=application/vnd.geo+json&qualidade=intermediaria",
+      "malha-municipio-4205407.json": "/v3/malhas/municipios/4205407?formato=application/vnd.geo+json&qualidade=intermediaria"
+    },
+    "fonte": "IBGE, API de localidades e malhas"
+  }
+}

@@ -1,0 +1,97 @@
+/* GAPCORE v2 — tokens de design. Nenhum valor visual solto fora deste arquivo.
+   Pontos de quebra (não cabem em variável CSS; use estes valores literais nas media queries):
+     xl  >= 1440px   |  lg 1024–1439px  |  md 768–1023px  |  sm < 768px  */
+:root {
+  /* Cores */
+  --c-black: #000;
+  --c-bg: #030304;
+  --c-surface: #0b0b0e;
+  --c-surface-2: #121217;
+  --c-line: rgba(255, 255, 255, 0.08);
+  --c-line-strong: rgba(255, 255, 255, 0.16);
+  --c-text: #f5f5f7;
+  --c-text-2: rgba(245, 245, 247, 0.74);
+  --c-text-3: rgba(245, 245, 247, 0.58); /* mínimo AA sobre o preto */
+  --c-violet: #9d4edd;
+  --c-violet-light: #b880ff;
+  /* Preto violáceo: a cor final da luz de transição (diretriz visual). */
+  --c-after: #0a0612;
+  --c-violet-glow: rgba(157, 78, 221, 0.32);
+  --c-violet-soft: rgba(184, 128, 255, 0.12);
+  /* Pontas da paleta da luz (engine/light/presets.ts, LIGHT_COLORS): violeta e branco, violeta profundo. */
+  --c-violet-white: #e9dcff;
+  --c-violet-deep: #7b2cbf;
+  --c-focus: #b880ff;
+
+  /* Acento por frente (usado só em luz e detalhes) */
+  --c-acc-coreflow: #6fe3f2;
+  --c-acc-coremedia: #e45fd0;
+  --c-acc-web: #6b93ff;
+  --c-acc-trafego: #f2b24a;
+
+  /* Status de módulos */
+  --c-status-ok: #7ee2a8;
+  --c-status-beta: #b880ff;
+  --c-status-soon: rgba(245, 245, 247, 0.58);
+
+  /* Tipografia */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9375rem;
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem); /* 16–18 px */
+  --fs-lead: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --fs-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  --fs-h2: clamp(2rem, 1.4rem + 2.6vw, 3.75rem);
+  --fs-display: clamp(2.5rem, 1.5rem + 4.4vw, 5.5rem);
+  --lh-tight: 1.04;
+  --lh-snug: 1.2;
+  --lh-body: 1.6;
+  --tracking-display: -0.035em;
+  --tracking-title: -0.025em;
+  --tracking-eyebrow: 0.14em;
+
+  /* Espaçamento */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --section-pad: clamp(5rem, 3rem + 8vw, 10rem);
+
+  /* Layout */
+  --container: 1280px;
+  --container-wide: 1440px;
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 3rem);
+  --header-h: 4rem;
+
+  /* Raios */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Curvas e durações (espelhadas em src/engine/motion/tokens.ts) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --d-fast: 160ms;
+  --d-base: 300ms;
+  --d-slow: 800ms;
+  /* Passagem poster → canvas da figura: o poster sai enquanto as partículas se fecham (~1,4 s) */
+  --d-fig-handoff: 500ms;
+  --d-fig-handoff-delay: 1000ms;
+
+  /* Camadas */
+  --z-base: 1;
+  --z-header: 50;
+  --z-skip: 100;
+}

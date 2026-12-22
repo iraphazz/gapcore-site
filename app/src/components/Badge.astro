@@ -1,0 +1,38 @@
+---
+import type { Status } from '../content/platform';
+import { statusLabel } from '../content/platform';
+
+interface Props {
+  status: Status;
+}
+
+const { status } = Astro.props;
+---
+
+<span class:list={['badge', `badge--${status}`]}>{statusLabel[status]}</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    border: 1px solid var(--c-line-strong);
+    border-radius: var(--r-pill);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    line-height: 1.4;
+    color: var(--c-text-2);
+    white-space: nowrap;
+  }
+  .badge::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge--disponivel { color: var(--c-status-ok); }
+  .badge--beta { color: var(--c-status-beta); }
+  .badge--em-breve { color: var(--c-status-soon); }
+</style>

@@ -1,0 +1,120 @@
+---
+import '../styles/sections/world.css';
+import SectionHeading from '../components/SectionHeading.astro';
+import DeviceFrame from '../components/DeviceFrame.astro';
+import PlatformShot from '../components/PlatformShot.astro';
+import Badge from '../components/Badge.astro';
+import { world, encaixe, voo } from '../content/world';
+
+const RATIO = '1440 / 900';
+const camadas = world.passos.flatMap((p, i) => p.camadas.map((c) => ({ ...c, passo: i })));
+---
+
+<section class="section world" id="world" aria-labelledby="world-title" data-encaixe={JSON.stringify(encaixe)} data-notas={JSON.stringify(world.notas)} data-selos={JSON.stringify(world.selos)}>
+  <!--
+    Palco do World (engine/world/world-stage.ts). Com movimento: um pin — a luz nasce em arco, como o horizonte de um
+    planeta (diretriz, seção 4), e o globo ILUSTRADO sobe de dentro dela (passos 1 e 2). No fim do passo 2 o globo se
+    encaixa na posição do globo da captura real (match cut) e entram as telas reais (passos 3 a 6). O ponto do mapa
+    voa até a coluna do Kanban (MotionPath).
+    Sem JS ou com movimento reduzido: lista vertical; o globo ilustrado fica parado, com a legenda de ilustração.
+  -->
+  <div class="world__pin" data-world-pin>
+    <canvas class="world__light" aria-hidden="true" data-light-canvas></canvas>
+    <!-- Fase 5.5: camadas de profundidade (engine/motion/parallax-layers.ts): céu em CSS (material próprio) e névoa.
+         O globo e as capturas reais não entram no parallax: o encaixe do globo depende das posições medidas. -->
+    <div class="world__ceu" aria-hidden="true" data-depth-layers data-depth-amount="-22" data-depth-trigger=".world" data-depth-start="top top" data-depth-end="bottom bottom">
+      <div class="world__ceu-estrelas" data-depth="1"></div>
+      <div class="world__ceu-nevoa" data-depth="0.45"></div>
+    </div>
+
+    <div class="container world__intro" data-world-intro>
+      <SectionHeading id="world-title" eyebrow="Produto próprio" title={world.titulo} lead={world.lead} align="center" reveal={false}>
+        <Badge slot="after-title" status="beta" />
+      </SectionHeading>
+    </div>
+
+    <div class="container world__stage" data-world-stage>
+      <div class="world__view">
+        <p class="world__kicker" aria-hidden="true">
+          <span>{world.titulo}</span>
+          <span class="world__kicker-mod">Módulo <Badge status="beta" /></span>
+        </p>
+
+        <div class="world__palco" data-world-palco>
+          <div class="world__device" data-world-device>
+            <DeviceFrame label="Telas reais do GAPCORE World" ratio={RATIO}>
+              <Fragment slot="bar">
+                <span class="world__bar-selo" data-world-bar-selo>{world.selos.real}</span>
+                <button type="button" class="platform__tema world__tema" aria-pressed="false" aria-label="Ver as telas no tema claro" data-shot-theme>
+                  <span class="platform__tema-ico" aria-hidden="true"></span>
+                  <span data-label>Tema claro</span>
+                </button>
+              </Fragment>
+              <div class="world__layers" data-world-layers>
+                {
+                  camadas.map((c) => (
+                    <div class="world__layer" data-world-layer={c.imagem} data-passo={c.passo} data-selo={c.selo} data-camera={c.camera ? JSON.stringify(c.camera) : undefined}>
+                      <PlatformShot pasta="world" class="world__img" imagem={c.imagem} alt={c.alt} />
+                    </div>
+                  ))
+                }
+                <svg class="world__voo" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true" data-world-voo>
+                  <path id="world-voo-path" class="world__voo-rastro" d={voo.caminho} pathLength="1" data-world-rastro />
+                  <circle class="world__voo-halo" r="22" cx={voo.de.x} cy={voo.de.y} data-world-ponto-halo />
+                  <circle class="world__voo-ponto" r="9" cx={voo.de.x} cy={voo.de.y} data-world-ponto />
+                  <circle class="world__voo-alvo" r="10" cx={voo.ate.x} cy={voo.ate.y} data-world-alvo />
+                </svg>
+              </div>
+            </DeviceFrame>
+          </div>
+          <!-- O globo ilustrado: canvas próprio da landing, fora da moldura do produto. -->
+          <canvas class="world__globo" aria-hidden="true" data-world-globe></canvas>
+          <p class="world__ilustracao" data-world-ilustracao><span>Ilustração</span> não é a tela do produto</p>
+        </div>
+
+        <p class="world__nota-tela" data-world-nota aria-live="polite">{world.notas.ilustracao}</p>
+      </div>
+
+      <ol class="world__passos" role="list" data-world-steps>
+        {
+          world.passos.map((p, i) => (
+            <li class:list={["world__passo", { "is-active": i === 0 }]} data-world-passo={p.id} data-peso={p.peso}>
+              <div class="world__passo-btn" data-step={i}>
+                <span class="world__passo-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="world__passo-txt">
+                  <span class="world__passo-titulo">{p.titulo}</span>
+                  <span class="world__passo-texto">{p.texto}</span>
+                </span>
+              </div>
+              <!-- Sem movimento: o globo (passo 1) ou as telas inteiras junto do texto -->
+              {i === 0 && (
+                <figure class="world__passo-globo">
+                  <canvas class="world__globo-estatico" aria-hidden="true" data-world-globe-static />
+                  <figcaption>{world.notas.ilustracao}</figcaption>
+                </figure>
+              )}
+              {p.camadas.length > 0 && (
+                <div class="world__passo-shots">
+                  {p.camadas.map((c) => (
+                    <DeviceFrame label={c.alt} ratio={RATIO}>
+                      <Fragment slot="bar">
+                        <span class:list={['world__bar-selo', { 'is-ilustrativo': c.selo === 'ilustrativo' }]}>{world.selos[c.selo]}</span>
+                      </Fragment>
+                      <PlatformShot pasta="world" class="world__img" imagem={c.imagem} alt={c.alt} sizes="(min-width: 1024px) 60vw, 100vw" />
+                    </DeviceFrame>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))
+        }
+        <li class="world__marker" aria-hidden="true" data-world-marker></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="container world__rodape">
+    <p class="world__nota" data-reveal>{world.nota} {world.cobertura}</p>
+    <p class="world__transparencia">{world.transparencia}</p>
+  </div>
+</section>

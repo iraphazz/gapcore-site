@@ -1,0 +1,1447 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+/* TOKENS (mesma linguagem dos portais do Hero) */
+
+:root{
+    --cf-bg:#000;
+    --cf-text:#fff;
+    --cf-text-soft:rgba(229,229,229,.86);
+    --cf-text-muted:rgba(229,229,229,.5);
+    --cf-line:rgba(196,160,255,.55);
+    --cf-line-strong:rgba(226,206,255,.95);
+    --cf-line-faint:rgba(196,160,255,.22);
+    --cf-cyan:#7ef0ff;
+    --cf-glow:rgba(157,78,221,.55);
+    --cf-ease:cubic-bezier(.22,.61,.36,1);
+    --cf-font:'Inter',sans-serif;
+}
+
+html,
+body{
+    height:100%;
+    background:var(--cf-bg);
+    color:var(--cf-text);
+    font-family:var(--cf-font);
+    overflow:hidden;
+    overscroll-behavior:none;
+}
+
+/* PALCO
+   Fixo na viewport inteira e sem scroll: a geometria é a mesma da camada de transição
+   (largura total × altura total, cover, centro), então o último frame do vídeo, a imagem
+   e a cena 3D caem no mesmo pixel. */
+.cf-stage{
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    background:var(--cf-bg);
+}
+
+.cf-plate,
+.cf-scene{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+}
+
+.cf-plate{
+    object-fit:cover;
+}
+
+/* o canvas só aparece com o primeiro quadro idêntico ao frame já pintado; troca seca, sem fade */
+.cf-scene{
+    opacity:0;
+    touch-action:none;
+}
+
+.cf-stage.is-live .cf-scene{
+    opacity:1;
+}
+
+.cf-stage.is-live .cf-plate{
+    visibility:hidden;
+}
+
+/* HUD
+   Discreto: tipografia pequena e espaçada, linhas finas, sem caixas. O conteúdo é o mundo. */
+.cf-hud{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 1.2s var(--cf-ease);
+    font-size:11px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+}
+
+.cf-hud.is-visible{
+    opacity:1;
+}
+
+/* identificação do local atual */
+.cf-hud-id{
+    position:absolute;
+    top:clamp(20px, 4vh, 40px);
+    left:clamp(20px, 3.4vw, 52px);
+    display:grid;
+    gap:6px;
+    padding-left:14px;
+    border-left:1px solid var(--cf-line);
+}
+
+.cf-hud-index{
+    font-weight:600;
+    color:var(--cf-line-strong);
+}
+
+.cf-hud-title{
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.32em;
+    color:var(--cf-text);
+    text-shadow:0 0 18px rgba(0,0,0,.9);
+}
+
+.cf-hud-status{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:10px;
+    color:var(--cf-text-muted);
+}
+
+.cf-hud-status-dot{
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:var(--cf-cyan);
+    box-shadow:0 0 8px var(--cf-cyan);
+    animation:cf-blink 2.4s ease-in-out infinite;
+}
+
+.cf-hud[data-status="transit"] .cf-hud-status-dot{
+    background:var(--cf-line-strong);
+    box-shadow:0 0 8px var(--cf-glow);
+    animation-duration:.6s;
+}
+
+.cf-hud[data-status="standby"] .cf-hud-status-dot,
+.cf-hud[data-status="locked"] .cf-hud-status-dot{
+    background:var(--cf-line);
+    box-shadow:none;
+    animation:none;
+}
+
+@keyframes cf-blink{
+    0%,100%{ opacity:1; }
+    50%{ opacity:.35; }
+}
+
+/* marcadores: ancorados por transform (coreflow/hud/markers.js) */
+.cf-markers{
+    position:absolute;
+    inset:0;
+}
+
+.cf-marker{
+    --cf-edge-angle:0rad;
+    position:absolute;
+    left:0;
+    top:0;
+    width:0;
+    height:0;
+    padding:0;
+    border:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    cursor:pointer;
+    pointer-events:auto;
+    will-change:transform;
+}
+
+/* alvo do clique maior que o ponto */
+.cf-marker::before{
+    content:"";
+    position:absolute;
+    left:-16px;
+    top:-16px;
+    width:32px;
+    height:32px;
+}
+
+.cf-marker-dot{
+    position:absolute;
+    left:-5px;
+    top:-5px;
+    width:10px;
+    height:10px;
+    border:1px solid var(--cf-line-strong);
+    border-radius:50%;
+    transition:transform .4s var(--cf-ease), border-color .4s var(--cf-ease);
+}
+
+.cf-marker-dot::after{
+    content:"";
+    position:absolute;
+    inset:3px;
+    border-radius:50%;
+    background:var(--cf-line-strong);
+}
+
+/* linha-guia diagonal do ponto até o rótulo */
+.cf-marker-leader{
+    position:absolute;
+    left:6px;
+    top:-6px;
+    width:28px;
+    height:1px;
+    background:linear-gradient(to right, var(--cf-line), var(--cf-line-faint));
+    transform-origin:0 50%;
+    transform:rotate(-38deg);
+}
+
+.cf-marker-label{
+    position:absolute;
+    left:28px;
+    top:-34px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    white-space:nowrap;
+    padding-bottom:5px;
+    border-bottom:1px solid var(--cf-line-faint);
+    color:var(--cf-text-soft);
+    text-shadow:0 0 12px rgba(0,0,0,.95);
+    transition:color .4s var(--cf-ease), border-color .4s var(--cf-ease);
+}
+
+.cf-marker-index{
+    color:var(--cf-line-strong);
+    font-weight:600;
+}
+
+.cf-marker-name{
+    font-weight:500;
+}
+
+@media (hover:hover){
+    .cf-marker:hover .cf-marker-dot{ transform:scale(1.35); border-color:var(--cf-cyan); }
+    .cf-marker:hover .cf-marker-label{ color:var(--cf-text); border-color:var(--cf-line); }
+}
+
+.cf-marker:focus-visible{
+    outline:none;
+}
+
+.cf-marker:focus-visible .cf-marker-dot{
+    transform:scale(1.35);
+    border-color:var(--cf-cyan);
+    box-shadow:0 0 0 3px rgba(126,240,255,.25);
+}
+
+.cf-marker:focus-visible .cf-marker-label{
+    color:var(--cf-text);
+    border-color:var(--cf-line);
+}
+
+/* local atual: só o ponto, sem rótulo (a identificação já está no canto) */
+.cf-marker.is-current .cf-marker-leader,
+.cf-marker.is-current .cf-marker-label{
+    opacity:0;
+}
+
+.cf-marker.is-current{
+    pointer-events:none;
+}
+
+/* destino fora do quadro: preso na borda, com seta para a direção dele */
+.cf-marker.is-edge .cf-marker-leader{
+    display:none;
+}
+
+.cf-marker.is-edge .cf-marker-dot{
+    border-radius:0;
+    border:0;
+    width:0;
+    height:0;
+    left:-4px;
+    top:-5px;
+    border-left:8px solid var(--cf-line-strong);
+    border-top:5px solid transparent;
+    border-bottom:5px solid transparent;
+    transform:rotate(var(--cf-edge-angle));
+}
+
+.cf-marker.is-edge .cf-marker-dot::after{
+    display:none;
+}
+
+.cf-marker.is-edge .cf-marker-label{
+    left:14px;
+    top:-9px;
+    border-bottom:0;
+    padding-bottom:0;
+}
+
+.cf-marker.is-edge.is-flipped .cf-marker-label{
+    left:auto;
+    right:14px;
+    flex-direction:row-reverse;
+}
+
+/* dentro do quadro, perto da borda direita: linha-guia e rótulo espelhados */
+.cf-marker.is-flipped:not(.is-edge) .cf-marker-leader{
+    left:auto;
+    right:6px;
+    transform-origin:100% 50%;
+    transform:rotate(38deg);
+}
+
+.cf-marker.is-flipped:not(.is-edge) .cf-marker-label{
+    left:auto;
+    right:28px;
+    flex-direction:row-reverse;
+}
+
+/* durante a viagem a interface recolhe */
+.cf-hud.is-traveling .cf-marker{
+    opacity:.35;
+    transition:opacity .6s var(--cf-ease);
+}
+
+/* véu do corte suave (movimento reduzido) */
+.cf-veil{
+    position:absolute;
+    inset:0;
+    background:#000;
+    opacity:0;
+    pointer-events:none;
+}
+
+@media (max-width:640px){
+    .cf-hud{ font-size:10px; letter-spacing:.22em; }
+    .cf-hud-title{ font-size:13px; }
+
+    /* tela estreita: na borda, só o índice — o nome invadiria a estação */
+    .cf-marker.is-edge .cf-marker-name{ display:none; }
+}
+
+@media (prefers-reduced-motion:reduce){
+    .cf-hud{ transition:none; }
+    .cf-hud-status-dot{ animation:none; }
+    .cf-marker-dot,
+    .cf-marker-label{ transition:none; }
+}
+
+/* MÓDULOS DO MUNDO (coreflow/hud/module-panel.js)
+   Pontos de seleção presos aos módulos físicos + um único painel. Só existem para o visitante
+   depois da montagem completa do mundo (.has-modules); fora disso ficam fora da ordem do Tab. */
+.cf-modules{
+    position:absolute;
+    inset:0;
+    visibility:hidden;
+    opacity:0;
+    transition:opacity .4s var(--cf-ease), visibility 0s linear .4s;
+}
+
+.cf-hud.has-modules .cf-modules{
+    visibility:visible;
+    opacity:1;
+    transition:opacity .6s var(--cf-ease);
+}
+
+/* alvo de toque de 44 px centrado na tela do módulo (o módulo tem ~60 px no desktop) */
+.cf-hotspot{
+    --cf-reticle:var(--cf-cyan);
+    position:absolute;
+    left:-22px;
+    top:-22px;
+    width:44px;
+    height:44px;
+    padding:0;
+    border:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    cursor:pointer;
+    pointer-events:auto;
+    will-change:transform;
+}
+
+.cf-hotspot.is-off{
+    visibility:hidden;
+}
+
+/* cantoneiras finas (sem caixa): aparecem no hover/foco, ficam na seleção */
+.cf-hotspot-reticle{
+    position:absolute;
+    inset:9px;
+    opacity:0;
+    background:
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) left top / 7px 1px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) left top / 1px 7px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) right top / 7px 1px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) right top / 1px 7px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) left bottom / 7px 1px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) left bottom / 1px 7px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) right bottom / 7px 1px no-repeat,
+        linear-gradient(var(--cf-reticle), var(--cf-reticle)) right bottom / 1px 7px no-repeat;
+    transition:opacity .35s var(--cf-ease), inset .35s var(--cf-ease);
+}
+
+/* ponto central: convite discreto, com um anel que respira devagar */
+.cf-hotspot-dot{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:4px;
+    height:4px;
+    margin:-2px 0 0 -2px;
+    border-radius:50%;
+    background:var(--cf-text);
+    box-shadow:0 0 6px var(--cf-cyan);
+    opacity:.75;
+    transition:opacity .35s var(--cf-ease);
+}
+
+.cf-hotspot-dot::after{
+    content:"";
+    position:absolute;
+    inset:-5px;
+    border:1px solid var(--cf-cyan);
+    border-radius:50%;
+    opacity:0;
+    animation:cf-hotspot-ping 3.2s var(--cf-ease) infinite;
+}
+
+@keyframes cf-hotspot-ping{
+    0%{ opacity:.55; transform:scale(.6); }
+    60%,100%{ opacity:0; transform:scale(1.6); }
+}
+
+.cf-hotspot-label{
+    position:absolute;
+    left:50%;
+    bottom:calc(100% + 2px);
+    display:flex;
+    gap:8px;
+    padding-bottom:5px;
+    border-bottom:1px solid var(--cf-line-faint);
+    white-space:nowrap;
+    font-size:10px;
+    color:var(--cf-text);
+    text-shadow:0 0 12px rgba(0,0,0,.95);
+    opacity:0;
+    transform:translate(-50%, 4px);
+    transition:opacity .3s var(--cf-ease), transform .3s var(--cf-ease);
+    pointer-events:none;
+}
+
+.cf-hotspot-label b{
+    font-weight:600;
+    color:var(--cf-line-strong);
+}
+
+@media (hover:hover){
+    .cf-hotspot:hover .cf-hotspot-reticle{ opacity:.7; }
+    .cf-hotspot:hover .cf-hotspot-label{ opacity:1; transform:translate(-50%, 0); }
+}
+
+.cf-hotspot:focus-visible{
+    outline:none;
+}
+
+.cf-hotspot:focus-visible .cf-hotspot-reticle{
+    opacity:1;
+    inset:6px;
+}
+
+.cf-hotspot:focus-visible .cf-hotspot-label{
+    opacity:1;
+    transform:translate(-50%, 0);
+}
+
+.cf-hotspot.is-selected .cf-hotspot-reticle{
+    opacity:1;
+    inset:5px;
+}
+
+.cf-hotspot.is-selected .cf-hotspot-dot{
+    opacity:1;
+}
+
+/* com o painel aberto, os convites param de pulsar; o selecionado já tem a linha-guia */
+.cf-hud.has-panel .cf-hotspot-dot::after{
+    animation:none;
+}
+
+.cf-hud.has-panel .cf-hotspot.is-selected .cf-hotspot-label{
+    opacity:0;
+}
+
+/* linha-guia em cotovelo: do módulo selecionado até a borda do painel (escala/rotação pelo JS) */
+.cf-panel-leader{
+    position:absolute;
+    left:0;
+    top:0;
+    width:100px;
+    height:1px;
+    background:linear-gradient(to right, var(--cf-cyan), var(--cf-line));
+    transform-origin:0 50%;
+    transform:scaleX(0);
+    opacity:0;
+    transition:opacity .3s var(--cf-ease);
+    will-change:transform;
+}
+
+.cf-panel-leader.is-tail{
+    background:var(--cf-line);
+}
+
+.cf-hud.has-panel .cf-panel-leader{
+    opacity:.9;
+}
+
+/* PAINEL — à direita, abaixo do seletor de qualidade. Sem caixa pesada: borda esquerda roxa,
+   cantoneiras e fundo escuro quase opaco (sem backdrop-filter: o canvas muda a cada quadro). */
+.cf-panel{
+    --cf-corner:var(--cf-line-strong);
+    position:absolute;
+    top:clamp(84px, 13vh, 132px);
+    right:clamp(20px, 3.4vw, 52px);
+    width:clamp(300px, 27vw, 400px);
+    max-height:calc(100% - clamp(84px, 13vh, 132px) - clamp(20px, 4vh, 40px));
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(180deg, rgba(12,8,26,.9), rgba(4,3,10,.9));
+    border:1px solid var(--cf-line-faint);
+    border-left-color:var(--cf-line);
+    box-shadow:0 0 40px rgba(0,0,0,.6), inset 1px 0 0 rgba(157,78,221,.18);
+    pointer-events:auto;
+    text-transform:none;
+    letter-spacing:normal;
+    visibility:hidden;
+    opacity:0;
+    transform:translateX(14px);
+    transition:opacity .4s var(--cf-ease), transform .45s var(--cf-ease), visibility 0s linear .45s;
+}
+
+.cf-panel.is-open{
+    visibility:visible;
+    opacity:1;
+    transform:none;
+    transition:opacity .45s var(--cf-ease), transform .55s var(--cf-ease);
+}
+
+/* cantoneiras nos quatro cantos */
+.cf-panel::before{
+    content:"";
+    position:absolute;
+    inset:-1px;
+    pointer-events:none;
+    background:
+        linear-gradient(var(--cf-corner), var(--cf-corner)) left top / 12px 1px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) left top / 1px 12px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) right top / 12px 1px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) right top / 1px 12px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) left bottom / 12px 1px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) left bottom / 1px 12px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) right bottom / 12px 1px no-repeat,
+        linear-gradient(var(--cf-corner), var(--cf-corner)) right bottom / 1px 12px no-repeat;
+}
+
+.cf-panel-head{
+    flex:none;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:14px 14px 12px 22px;
+    border-bottom:1px solid var(--cf-line-faint);
+}
+
+.cf-panel-id{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    font-size:10px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--cf-text-soft);
+}
+
+.cf-panel-code{
+    font-weight:600;
+    color:var(--cf-line-strong);
+}
+
+.cf-panel-close{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-height:32px;
+    padding:0 4px 0 10px;
+    border:0;
+    background:none;
+    color:var(--cf-text-muted);
+    font:inherit;
+    font-size:9px;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:color .3s var(--cf-ease);
+}
+
+.cf-panel-close-icon{
+    position:relative;
+    width:12px;
+    height:12px;
+}
+
+.cf-panel-close-icon::before,
+.cf-panel-close-icon::after{
+    content:"";
+    position:absolute;
+    left:-2px;
+    top:50%;
+    width:16px;
+    height:1px;
+    background:currentColor;
+    transform:rotate(45deg);
+}
+
+.cf-panel-close-icon::after{
+    transform:rotate(-45deg);
+}
+
+.cf-panel-close:hover{
+    color:var(--cf-text);
+}
+
+.cf-panel-close:focus-visible,
+.cf-panel-tab:focus-visible{
+    outline:1px solid var(--cf-cyan);
+    outline-offset:2px;
+}
+
+/* abas: os módulos também se trocam por aqui (teclado; celular com a folha sobre o banco).
+   Quatro colunas iguais, índice sobre o nome: cabem inteiras até em 300 px, sem rolagem. */
+.cf-panel-tabs{
+    flex:none;
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:1fr;
+    gap:2px;
+    padding:0 10px 0 12px;
+    border-bottom:1px solid var(--cf-line-faint);
+}
+
+.cf-panel-tabs:empty{
+    display:none;
+}
+
+.cf-panel-tab{
+    position:relative;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:4px;
+    padding:10px 6px 9px;
+    border:0;
+    background:none;
+    color:var(--cf-text-muted);
+    font:inherit;
+    font-size:9px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:color .3s var(--cf-ease);
+}
+
+.cf-panel-tab b{
+    font-weight:600;
+}
+
+.cf-panel-tab span{
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    letter-spacing:.16em;
+}
+
+.cf-panel-tab:hover{
+    color:var(--cf-text-soft);
+}
+
+.cf-panel-tab[aria-selected="true"]{
+    color:var(--cf-text);
+}
+
+.cf-panel-tab[aria-selected="true"]::after{
+    content:"";
+    position:absolute;
+    left:6px;
+    right:6px;
+    bottom:-1px;
+    height:1px;
+    background:var(--cf-cyan);
+    box-shadow:0 0 8px var(--cf-cyan);
+}
+
+.cf-panel-scroll{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:var(--cf-line-faint) transparent;
+}
+
+.cf-panel-body{
+    padding:20px 22px 22px;
+}
+
+.cf-panel-title{
+    font-size:20px;
+    font-weight:500;
+    line-height:1.25;
+    letter-spacing:.01em;
+    color:var(--cf-text);
+}
+
+.cf-panel-title:focus{
+    outline:none;
+}
+
+.cf-panel-status{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:10px;
+    font-size:9px;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--cf-cyan);
+}
+
+.cf-panel-status-dot{
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:var(--cf-cyan);
+    box-shadow:0 0 8px var(--cf-cyan);
+    animation:cf-blink 2.4s ease-in-out infinite;
+}
+
+.cf-panel-section{
+    margin-top:20px;
+    padding-top:14px;
+    border-top:1px solid var(--cf-line-faint);
+}
+
+.cf-panel-label{
+    margin-bottom:8px;
+    font-size:9px;
+    font-weight:600;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--cf-line-strong);
+}
+
+.cf-panel-section p{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--cf-text-soft);
+}
+
+.cf-panel-benefits{
+    list-style:none;
+    display:grid;
+    gap:8px;
+}
+
+.cf-panel-benefits li{
+    position:relative;
+    padding-left:18px;
+    font-size:14px;
+    line-height:1.5;
+    color:var(--cf-text);
+}
+
+/* marcador técnico: traço cyan curto */
+.cf-panel-benefits li::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:.72em;
+    width:8px;
+    height:1px;
+    background:var(--cf-cyan);
+}
+
+/* celular em pé: folha inferior; a cena sobe para o espaço acima (rig.frame) */
+@media (max-width:640px){
+    .cf-panel{
+        top:auto;
+        left:0;
+        right:0;
+        bottom:0;
+        width:auto;
+        max-height:56vh;
+        max-height:56dvh;
+        border-left-color:var(--cf-line-faint);
+        border-top-color:var(--cf-line);
+        border-bottom:0;
+        transform:translateY(18px);
+    }
+
+    .cf-panel-head{ padding:12px 10px 10px 18px; }
+    .cf-panel-tabs{ padding:0 10px 0 12px; }
+    .cf-panel-body{ padding:16px 18px calc(20px + env(safe-area-inset-bottom)); }
+    .cf-panel-title{ font-size:18px; }
+    .cf-panel-section{ margin-top:16px; padding-top:12px; }
+    .cf-panel-section p,
+    .cf-panel-benefits li{ font-size:13.5px; }
+}
+
+/* celular em pé: os marcadores presos à borda de baixo ficariam sob a folha */
+@media (max-width:640px) and (orientation:portrait){
+    .cf-marker{ transition:opacity .3s var(--cf-ease); }
+    .cf-hud.has-panel .cf-marker{ opacity:0; pointer-events:none; }
+}
+
+/* celular deitado (pouca altura): painel lateral estreito, altura quase total */
+@media (max-height:500px) and (orientation:landscape){
+    .cf-panel{
+        top:56px;
+        bottom:12px;
+        left:auto;
+        right:clamp(12px, 3vw, 52px);
+        width:min(46vw, 360px);
+        max-height:none;
+        border:1px solid var(--cf-line-faint);
+        border-left-color:var(--cf-line);
+        transform:translateX(14px);
+    }
+
+    .cf-panel-head{ padding:8px 10px 8px 16px; }
+    .cf-panel-tab{ padding:7px 5px 6px; gap:3px; }
+    .cf-panel-body{ padding:12px 16px 14px; }
+    .cf-panel-title{ font-size:16px; }
+    .cf-panel-section{ margin-top:12px; padding-top:10px; }
+    .cf-panel-section p,
+    .cf-panel-benefits li{ font-size:13px; line-height:1.5; }
+}
+
+@media (prefers-reduced-motion:reduce){
+    .cf-modules,
+    .cf-hud.has-modules .cf-modules,
+    .cf-panel,
+    .cf-panel.is-open,
+    .cf-panel-leader,
+    .cf-hotspot-reticle,
+    .cf-hotspot-label{ transition:none; }
+    .cf-panel{ transform:none; }
+    .cf-hotspot-dot::after,
+    .cf-panel-status-dot{ animation:none; }
+}
+
+/* PAINÉIS HOLOGRÁFICOS DO AUTOMATION CORE (coreflow/hud/holo-overlay.js: WhatsApp, IA, Central, CRM)
+   Storyboard aprovado: o vidro 3D é a demonstração à esquerda; este é o painel de conteúdo à
+   direita — vidro escuro, borda ciano com brilho, cantoneiras claras, X bem visível. Posição e
+   altura no desktop vêm do JS (alinhadas ao vidro); no celular em pé, folha inferior. */
+.cf-holo{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    visibility:hidden;
+    opacity:0;
+    transition:opacity .4s var(--cf-ease), visibility 0s linear .4s;
+}
+
+.cf-hud.has-holo-panels .cf-holo{
+    visibility:visible;
+    opacity:1;
+    transition:opacity .6s var(--cf-ease);
+}
+
+/* pontos de seleção (um por painel): sobre o vidro só aparecem com foco do teclado; fora do quadro
+   viram etiquetas presas à borda, empilhadas pelo JS (toque abre). Painel aberto ou voando: somem,
+   mas continuam focáveis */
+.cf-holo-spot{
+    position:absolute;
+    left:-22px;
+    top:-22px;
+    width:44px;
+    height:44px;
+    padding:0;
+    border:0;
+    background:none;
+    color:var(--cf-text);
+    font:inherit;
+    cursor:pointer;
+    pointer-events:auto;
+    opacity:0;
+    will-change:transform;
+    transition:opacity .3s var(--cf-ease);
+}
+
+.cf-holo-spot::before{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:1px solid var(--cf-cyan);
+    box-shadow:0 0 10px rgba(126,240,255,.6);
+}
+
+.cf-holo-spot-label{
+    position:absolute;
+    left:calc(100% + 6px);
+    top:50%;
+    display:flex;
+    gap:8px;
+    padding:6px 10px;
+    transform:translateY(-50%);
+    white-space:nowrap;
+    font-size:10px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    background:rgba(6,12,28,.85);
+    border:1px solid rgba(126,240,255,.45);
+    pointer-events:none;
+}
+
+.cf-holo-spot-label b{
+    font-weight:600;
+    color:var(--cf-cyan);
+}
+
+.cf-holo-spot-arrow{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:0;
+    height:0;
+    margin:-6px 0 0 -5px;
+    border:6px solid transparent;
+    border-left:0;
+    border-right:9px solid var(--cf-cyan);
+    filter:drop-shadow(0 0 4px rgba(126,240,255,.8));
+    opacity:0;
+}
+
+/* sobre o vidro o ponto é só para o teclado: clique e toque vão ao próprio vidro (raycast), e um
+   ponto invisível não pode tampar a etiqueta de outro painel */
+.cf-holo-spot:not(.is-edge){
+    pointer-events:none;
+}
+
+.cf-holo-spot:focus-visible{
+    outline:none;
+    opacity:1;
+}
+
+.cf-holo-spot.is-edge{
+    opacity:1;
+}
+
+.cf-holo-spot.is-edge::before{
+    border-radius:50%;
+}
+
+.cf-holo-spot.is-edge .cf-holo-spot-arrow{
+    opacity:1;
+}
+
+.cf-holo-spot.is-edge-right .cf-holo-spot-arrow{
+    margin-left:-4px;
+    border-right:0;
+    border-left:9px solid var(--cf-cyan);
+}
+
+.cf-holo-spot.is-edge-right .cf-holo-spot-label{
+    left:auto;
+    right:calc(100% + 6px);
+}
+
+.cf-holo-spot.is-flying{
+    opacity:0;
+    pointer-events:none;
+}
+
+/* painel de conteúdo */
+.cf-holo-side{
+    --cf-holo-edge:rgba(126,240,255,.6);
+    position:absolute;
+    top:12vh;
+    right:3.5vw;
+    width:26vw;
+    height:70vh;
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(180deg, rgba(8,18,42,.86), rgba(9,7,28,.9));
+    border:1px solid var(--cf-holo-edge);
+    box-shadow:0 0 22px rgba(80,220,255,.32), 0 0 70px rgba(80,150,255,.14), inset 0 0 28px rgba(80,200,255,.07);
+    pointer-events:auto;
+    text-transform:none;
+    letter-spacing:normal;
+    visibility:hidden;
+    opacity:0;
+    transform:translateX(16px);
+    transition:opacity .25s var(--cf-ease), transform .3s var(--cf-ease), visibility 0s linear .3s;
+}
+
+/* entra quando o vidro está pousando (o voo leva ~1 s): no meio do voo só o vidro aparece */
+.cf-holo-side.is-open{
+    visibility:visible;
+    opacity:1;
+    transform:none;
+    transition:opacity .45s var(--cf-ease) .7s, transform .55s var(--cf-ease) .7s;
+}
+
+/* cantoneiras claras nos quatro cantos + acento roxo embaixo */
+.cf-holo-side::before{
+    content:"";
+    position:absolute;
+    inset:-2px;
+    pointer-events:none;
+    --c:#c8f7ff;
+    background:
+        linear-gradient(var(--c), var(--c)) left top / 22px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) left top / 2px 22px no-repeat,
+        linear-gradient(var(--c), var(--c)) right top / 22px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) right top / 2px 22px no-repeat,
+        linear-gradient(var(--c), var(--c)) left bottom / 22px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) left bottom / 2px 22px no-repeat,
+        linear-gradient(var(--c), var(--c)) right bottom / 22px 2px no-repeat,
+        linear-gradient(var(--c), var(--c)) right bottom / 2px 22px no-repeat;
+    filter:drop-shadow(0 0 4px rgba(126,240,255,.9));
+}
+
+.cf-holo-side::after{
+    content:"";
+    position:absolute;
+    left:12%;
+    right:40%;
+    bottom:-1px;
+    height:1px;
+    background:linear-gradient(90deg, transparent, rgba(180,140,255,.9), transparent);
+    box-shadow:0 0 10px rgba(157,78,221,.8);
+    pointer-events:none;
+}
+
+.cf-holo-side-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 14px 6px 24px;
+}
+
+.cf-holo-side-rule{
+    width:22px;
+    height:2px;
+    background:var(--cf-text-soft);
+}
+
+.cf-holo-close{
+    position:relative;
+    width:40px;
+    height:40px;
+    padding:0;
+    border:1px solid rgba(126,240,255,.3);
+    background:rgba(126,240,255,.04);
+    color:var(--cf-text);
+    cursor:pointer;
+    transition:background .25s var(--cf-ease), border-color .25s var(--cf-ease);
+}
+
+.cf-holo-close-icon::before,
+.cf-holo-close-icon::after{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:20px;
+    height:2px;
+    margin:-1px 0 0 -10px;
+    background:currentColor;
+    transform:rotate(45deg);
+}
+
+.cf-holo-close-icon::after{
+    transform:rotate(-45deg);
+}
+
+.cf-holo-close:hover{
+    background:rgba(126,240,255,.16);
+    border-color:var(--cf-cyan);
+}
+
+.cf-holo-close:focus-visible{
+    outline:2px solid var(--cf-cyan);
+    outline-offset:2px;
+}
+
+.cf-holo-side-scroll{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding:4px 24px 22px;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(126,240,255,.35) transparent;
+}
+
+/* título para leitores de tela e para o foco (o título visível está no vidro) */
+.cf-holo-title{
+    position:absolute;
+    width:1px;
+    height:1px;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    white-space:nowrap;
+}
+
+.cf-holo-section{
+    padding:16px 0 14px;
+    border-top:1px solid rgba(126,240,255,.16);
+}
+
+.cf-holo-section:first-of-type{
+    border-top:0;
+    padding-top:8px;
+}
+
+.cf-holo-label{
+    margin:0;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--cf-text);
+}
+
+.cf-holo-label::after{
+    content:" —";
+    color:var(--cf-cyan);
+}
+
+.cf-holo-section p{
+    margin:9px 0 0;
+    font-size:13.5px;
+    line-height:1.55;
+    color:rgba(220,228,255,.84);
+}
+
+.cf-holo-benefits{
+    margin:10px 0 0;
+    padding:0;
+    list-style:none;
+}
+
+.cf-holo-benefits li{
+    position:relative;
+    margin-top:9px;
+    padding-left:26px;
+    font-size:13.5px;
+    line-height:1.45;
+    color:rgba(220,228,255,.88);
+}
+
+/* ✓ ciano */
+.cf-holo-benefits li::before{
+    content:"";
+    position:absolute;
+    left:3px;
+    top:4px;
+    width:11px;
+    height:6px;
+    border-left:2px solid var(--cf-cyan);
+    border-bottom:2px solid var(--cf-cyan);
+    transform:rotate(-45deg);
+    filter:drop-shadow(0 0 3px rgba(126,240,255,.8));
+}
+
+/* painel aberto: identificação e marcadores recuam (voltam ao fechar; viajar fecha o painel) */
+.cf-hud-id,
+.cf-markers{
+    transition:opacity .45s var(--cf-ease);
+}
+
+.cf-hud.has-holo .cf-hud-id,
+.cf-hud.has-holo .cf-markers{
+    opacity:0;
+    pointer-events:none;
+}
+
+.cf-hud.has-holo .cf-marker{
+    pointer-events:none;
+}
+
+/* com os painéis na parede, marcador preso à borda mostra só o índice (o nome cobriria o vidro do
+   WhatsApp, que fica rente à borda esquerda como na referência); o nome volta no hover/foco */
+.cf-hud.has-holo-panels .cf-marker.is-edge .cf-marker-name{
+    display:none;
+}
+
+.cf-hud.has-holo-panels .cf-marker.is-edge:hover .cf-marker-name,
+.cf-hud.has-holo-panels .cf-marker.is-edge:focus-visible .cf-marker-name{
+    display:inline;
+}
+
+/* paisagem baixa (celular deitado): o vidro do WhatsApp chega ao canto da identificação. A linha de
+   status (decorativa) sai, e o índice dos marcadores da borda ganha fundo para ser lido sobre o vidro */
+@media (max-height:500px) and (orientation:landscape){
+    .cf-hud.has-holo-panels .cf-hud-status{
+        display:none;
+    }
+
+    .cf-hud.has-holo-panels .cf-marker.is-edge .cf-marker-label{
+        padding:2px 6px;
+        background:rgba(4,6,16,.82);
+    }
+}
+
+/* celular em pé: folha inferior; o vidro fica no espaço acima dela */
+@media (max-width:640px){
+    .cf-holo-side{
+        top:auto;
+        left:0;
+        right:0;
+        bottom:0;
+        width:auto;
+        height:auto;
+        max-height:56vh;
+        max-height:56dvh;
+        border-bottom:0;
+        border-left:0;
+        border-right:0;
+        transform:translateY(18px);
+    }
+
+    .cf-holo-side-scroll{ padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion:reduce){
+    .cf-holo,
+    .cf-hud.has-holo-panels .cf-holo,
+    .cf-holo-spot,
+    .cf-holo-side,
+    .cf-holo-side.is-open,
+    .cf-hud-id,
+    .cf-markers{ transition:none; }
+    .cf-holo-side{ transform:none; }
+}
+
+/* SELETOR DE QUALIDADE (canto superior direito)
+   Espelha a identificação do local à esquerda: linha fina na borda, sem caixa. A lista só
+   aparece ao clicar — fundo escuro translúcido, roxo nas linhas, cyan no tier ativo. */
+.cf-quality{
+    position:absolute;
+    top:clamp(20px, 4vh, 40px);
+    right:clamp(20px, 3.4vw, 52px);
+    display:grid;
+    justify-items:end;
+    pointer-events:auto;
+}
+
+.cf-quality-toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:2px 14px 2px 0;
+    border:0;
+    border-right:1px solid var(--cf-line);
+    background:none;
+    color:var(--cf-text-muted);
+    font:inherit;
+    font-size:10px;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    cursor:pointer;
+    transition:border-color .4s var(--cf-ease), color .4s var(--cf-ease);
+}
+
+.cf-quality-value,
+.cf-quality-tier{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.cf-quality-value::before,
+.cf-quality-tier:not(:empty)::before{
+    content:"·";
+    color:var(--cf-line);
+}
+
+.cf-quality-value{
+    font-weight:600;
+    color:var(--cf-line-strong);
+}
+
+.cf-quality-tier{
+    color:var(--cf-cyan);
+}
+
+.cf-quality-toggle:hover,
+.cf-quality-toggle[aria-expanded="true"]{
+    color:var(--cf-text-soft);
+    border-right-color:var(--cf-cyan);
+}
+
+.cf-quality-toggle:focus-visible,
+.cf-quality-menu button:focus-visible{
+    outline:1px solid var(--cf-cyan);
+    outline-offset:4px;
+}
+
+/* tier fixo com parte que só vale na próxima visita: um ponto lavanda discreto */
+.cf-quality.is-partial .cf-quality-value::after{
+    content:"";
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:var(--cf-line-strong);
+    box-shadow:0 0 6px var(--cf-glow);
+}
+
+.cf-quality-menu{
+    position:absolute;
+    /* logo abaixo do botão (não do bloco, que inclui a linha de status) */
+    top:30px;
+    right:0;
+    min-width:210px;
+    padding:6px 0;
+    background:rgba(6,4,14,.78);
+    border:1px solid var(--cf-line-faint);
+    border-right-color:var(--cf-line);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    animation:cf-quality-in .28s var(--cf-ease);
+}
+
+.cf-quality-menu[hidden]{
+    display:none;
+}
+
+@keyframes cf-quality-in{
+    from{ opacity:0; transform:translateY(-6px); }
+    to{ opacity:1; transform:none; }
+}
+
+.cf-quality-menu button{
+    position:relative;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    width:100%;
+    padding:8px 14px 8px 16px;
+    border:0;
+    background:none;
+    color:var(--cf-text-soft);
+    font:inherit;
+    font-size:10px;
+    letter-spacing:inherit;
+    text-transform:inherit;
+    text-align:left;
+    cursor:pointer;
+    transition:background .25s var(--cf-ease), color .25s var(--cf-ease);
+}
+
+.cf-quality-menu small{
+    font-size:9px;
+    letter-spacing:.18em;
+    color:var(--cf-text-muted);
+}
+
+.cf-quality-menu button:hover{
+    background:rgba(157,78,221,.12);
+    color:var(--cf-text);
+}
+
+.cf-quality-menu button[aria-checked="true"]{
+    color:var(--cf-text);
+}
+
+.cf-quality-menu button[aria-checked="true"]::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:7px;
+    bottom:7px;
+    width:2px;
+    background:var(--cf-cyan);
+    box-shadow:0 0 8px var(--cf-cyan);
+}
+
+.cf-quality-note,
+.cf-quality-status{
+    font-size:10px;
+    line-height:1.5;
+    letter-spacing:.04em;
+    text-transform:none;
+    color:var(--cf-text-muted);
+}
+
+.cf-quality-note{
+    white-space:pre-line;
+    margin-top:6px;
+    padding:8px 14px 4px 16px;
+    border-top:1px solid var(--cf-line-faint);
+    max-width:210px;
+}
+
+/* confirmação curta depois de cada troca (o que valeu agora e o que fica para a próxima visita) */
+.cf-quality-status{
+    max-width:260px;
+    margin-top:8px;
+    padding-right:15px;
+    text-align:right;
+    opacity:0;
+    transition:opacity .6s var(--cf-ease);
+}
+
+.cf-quality-status.is-visible{
+    opacity:1;
+}
+
+@media (max-width:640px){
+    .cf-quality-toggle{ font-size:9px; }
+    /* tela estreita: só o modo; o tier do AUTO fica na lista */
+    .cf-quality-tier{ display:none; }
+    /* a confirmação quebra linha em vez de invadir a identificação do local à esquerda */
+    .cf-quality-status{ max-width:46vw; }
+}
+
+@media (prefers-reduced-motion:reduce){
+    .cf-quality-menu{ animation:none; }
+    .cf-quality-status{ transition:none; }
+}
+
+/* CALIBRAÇÃO (só com ?calibrate): o frame original sobre a cena, para alinhar a geometria */
+.cf-calibration{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    opacity:.5;
+    pointer-events:none;
+    z-index:10;
+}
