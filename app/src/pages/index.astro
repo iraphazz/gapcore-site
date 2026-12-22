@@ -4,6 +4,7 @@ import Hero from '../sections/Hero.astro';
 import Solucoes from '../sections/Solucoes.astro';
 import Platform from '../sections/Platform.astro';
 import World from '../sections/World.astro';
+import PlatformRecursos from '../sections/PlatformRecursos.astro';
 import Projetos from '../sections/Projetos.astro';
 import Processo from '../sections/Processo.astro';
 import Sobre from '../sections/Sobre.astro';
@@ -17,6 +18,7 @@ import { flags } from '../content/flags';
   {flags.solucoes && <Solucoes />}
   {flags.platform && <Platform />}
   {flags.world && <World />}
+  {flags.platform && <PlatformRecursos />}
   {flags.projetos && <Projetos />}
   {flags.processo && <Processo />}
   {flags.sobre && <Sobre />}

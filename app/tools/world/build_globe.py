@@ -60,7 +60,7 @@ def main():
             if max(xs) - min(xs) > 180 and sum(len(r) for r in p) < 60: continue
             P.append(((min(xs), min(ys), max(xs), max(ys)), p))
     # pontos quase equidistantes (espiral de Fibonacci) — só os que caem em terra
-    N = 42000; dots = []
+    N = 84000; dots = []
     ga = math.pi * (3 - math.sqrt(5))
     for i in range(N):
         z = 1 - 2 * (i + 0.5) / N

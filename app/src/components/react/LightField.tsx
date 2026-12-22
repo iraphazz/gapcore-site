@@ -11,7 +11,7 @@ import styles from './LightField.module.css';
  * import() só quando a ilha monta. Decorativo (aria-hidden). Sem WebGL, B3 ou movimento reduzido: o gradiente CSS
  * equivalente (sempre presente por baixo, também no HTML do servidor). Entra no gl-budget como cena nova.
  *
- * Troca de cor/intensidade de fora (ex.: o serviço ativo em Soluções):
+ * Troca de cor/intensidade de fora:
  *   window.dispatchEvent(new CustomEvent('gapcore:light-field', { detail: { channel, tint: 'var(--x)', intensity } }))
  */
 export const LIGHT_FIELD_EVENT = 'gapcore:light-field';
@@ -19,8 +19,6 @@ export interface LightFieldEventDetail {
   channel: string;
   tint?: string;
   intensity?: number;
-  /** false: a cena está coberta (ex.: carrossel em tela cheia) e cede a vaga no gl-budget; true: volta. */
-  active?: boolean;
 }
 
 interface Props {
@@ -106,7 +104,6 @@ export default function LightField({ id, tint = 'var(--c-violet)', intensity = 0
           el.style.setProperty('--lf-tint', d.tint);
           scene.set({ tint: cssVarRgb(el, '--lf-tint') });
         }
-        if (typeof d.active === 'boolean') handle.setSuppressed(!d.active);
         if (typeof d.intensity === 'number') {
           base = d.intensity;
           scene.set({ intensity: ducked ? base * DUCK : base });

@@ -5,10 +5,10 @@ export const site = {
   titulo: 'GAPCORE | Tecnologia, automação e presença digital',
   descricao:
     'Empresa de tecnologia e soluções digitais: automação, inteligência artificial e CRM (CoreFlow), marketing e presença digital (CoreMedia), desenvolvimento web e tráfego pago. Criadora da GAPCORE Platform e do GAPCORE World.',
-  /** Número do PRODUCT.md do legado. Confirmar com o dono antes de publicar (Decisão 5). */
+  /** Número confirmado pelo dono em 22/12/2026 (Decisão 5). */
   whatsapp: {
     numero: '5531980380576',
-    confirmado: false,
+    confirmado: true,
     mensagemPadrao: 'Olá, GAPCORE! Quero conversar sobre a minha operação.',
   },
 } as const;

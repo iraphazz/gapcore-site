@@ -4,3 +4,7 @@ dist/
 .env
 .env.*
 *.log
+__pycache__/
+.tmp/
+app/docs/capturas-camada-visual/
+referencias/repos/

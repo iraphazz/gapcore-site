@@ -3,82 +3,69 @@ import '../styles/sections/platform.css';
 import SectionHeading from '../components/SectionHeading.astro';
 import DeviceFrame from '../components/DeviceFrame.astro';
 import PlatformShot from '../components/PlatformShot.astro';
-import Badge from '../components/Badge.astro';
 import PerspectiveStage from '../components/react/PerspectiveStage';
 import { platform } from '../content/platform';
+import { PLATFORM_LIGHT } from '../engine/light/presets';
 
-const atuais = platform.modulos.filter((m) => m.status !== 'em-breve');
-const proximos = platform.modulos.filter((m) => m.status === 'em-breve');
 const RATIO = '1440 / 900';
+const { entrada, tela } = PLATFORM_LIGHT.desktop;
 ---
 
 <section class="section platform" id="platform" aria-labelledby="platform-title">
   <!--
-    Palco da Platform (engine/platform/platform-stage.ts). Com movimento: um pin só — a colina de luz abre a seção
-    (diretriz, seção 4), a moldura entra com a primeira tela e os 6 passos trocam com a rolagem, com "câmera".
-    Sem JS ou com movimento reduzido: lista vertical, cada passo com a sua tela inteira.
+    Cena da Platform (engine/platform/platform-stage.ts, Ajuste 5.5.3). Os vídeos são gravações reais do produto e rodam
+    sozinhos, em repetição (platform-video.ts); a rolagem passa as informações.
+    Desktop: uma sequência presa que começa por cima do fim de Soluções. Celular e tablet: a tela fica presa no alto e os
+    textos passam embaixo. Sem JS ou com movimento reduzido: lista vertical, cada tema com a sua captura parada.
   -->
   <div class="platform__pin" data-platform-pin>
-    <canvas class="platform__light" aria-hidden="true" data-light-canvas></canvas>
+    <div class="platform__luz" aria-hidden="true" data-platform-luz><canvas class="platform__light" data-light-canvas></canvas></div>
+    <div class="platform__halo" aria-hidden="true" data-platform-halo></div>
+    <div class="platform__horizonte" aria-hidden="true" data-platform-horizonte></div>
 
     <div class="container platform__intro" data-platform-intro>
-      <SectionHeading id="platform-title" eyebrow="Produto próprio" title={platform.titulo} lead={platform.lead} align="center" reveal={false} />
+      <SectionHeading id="platform-title" eyebrow="Produto próprio" title={platform.titulo} lead={platform.lead} align="center" blur="cena" />
     </div>
 
-    <div class="container platform__stage" data-platform-stage>
-      <div class="platform__view">
-        <p class="platform__kicker" aria-hidden="true">
-          <span>{platform.titulo}</span>
-          <span class="platform__kicker-mod">CRM <Badge status="disponivel" /></span>
-        </p>
-        <!-- Fase 5.5: entrada em perspectiva (rotateX 20° → 0) enquanto a moldura sobe da luz; mede o mesmo pin. -->
-        <PerspectiveStage client:visible={{ rootMargin: '100%' }} trigger="[data-platform-pin]" start="top top" endVh={1.5} endVhMobile={1.2} range={[0.6, 1]}>
-        <DeviceFrame label="Telas reais da GAPCORE Platform" ratio={RATIO}>
-          <Fragment slot="bar">
-            <span class="platform__chip">{platform.dadosIlustrativos}</span>
-            <button type="button" class="platform__tema" aria-pressed="false" aria-label="Ver as telas no tema claro" data-platform-theme>
-              <span class="platform__tema-ico" aria-hidden="true"></span>
-              <span data-label>Tema claro</span>
-            </button>
-          </Fragment>
-          <div class="platform__layers" data-platform-layers>
-            {
-              platform.telas.map((t, i) => (
-                <div class:list={['platform__layer', { 'is-active': i === 0 }]} data-layer={t.id} data-camera={JSON.stringify(t.camera)}>
-                  <PlatformShot class="platform__img" imagem={t.imagem} alt={t.alt} />
-                  {'video' in t && t.video && (
-                    <video
-                      class="platform__video"
-                      muted
-                      playsinline
-                      preload="none"
-                      data-poster={`/media/platform/${t.video}-poster.webp`}
-                      aria-hidden="true"
-                      data-src-mp4={`/media/platform/${t.video}.mp4`}
-                      data-src-webm={`/media/platform/${t.video}.webm`}
-                    />
-                  )}
-                </div>
-              ))
-            }
-          </div>
-        </DeviceFrame>
+    <div class="platform__stage">
+      <div class="platform__view" data-platform-view>
+        <!-- rotateX 20° → 0 enquanto a tela sobe (desktop); os tempos são os do ato 1 (PLATFORM_LIGHT.desktop). -->
+        <PerspectiveStage client:visible={{ rootMargin: '100%' }} trigger="[data-platform-pin]" start="top top" endVh={entrada} range={[tela[0] / entrada, 1]} flatBelow={1024}>
+          <DeviceFrame label="Telas reais da GAPCORE Platform" ratio={RATIO}>
+            <Fragment slot="bar">
+              <span class="platform__chip">{platform.dadosIlustrativos}</span>
+              <button type="button" class="platform__tema platform__play" aria-label="Pausar os vídeos" data-estado="rodando" data-platform-play>
+                <span class="platform__play-ico" aria-hidden="true"></span>
+                <span data-label>Pausar</span>
+              </button>
+              <button type="button" class="platform__tema" aria-pressed="false" aria-label="Ver as telas no tema claro" data-platform-theme>
+                <span class="platform__tema-ico" aria-hidden="true"></span>
+                <span data-label>Tema claro</span>
+              </button>
+            </Fragment>
+            <!-- O poster (primeiro quadro do vídeo) e o vídeo entram por JS, quando a seção chega perto. -->
+            <div class="platform__layers" data-platform-layers>
+              {
+                platform.telas.map((t) => (
+                  <div class="platform__layer" data-layer={t.id}>
+                    <img class="platform__img" alt={t.alt} decoding="async" />
+                  </div>
+                ))
+              }
+            </div>
+          </DeviceFrame>
         </PerspectiveStage>
         <p class="platform__nota">{platform.notaCapturas}</p>
       </div>
 
-      <ol class="platform__telas" role="list" data-platform-steps>
+      <ol class="platform__telas" role="list">
         {
           platform.telas.map((t, i) => (
-            <li class:list={['platform__tela', { 'is-active': i === 0 }]} data-tela={t.id}>
-              <div class="platform__tela-btn" data-step={i}>
-                <span class="platform__tela-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                <span class="platform__tela-txt">
-                  <span class="platform__tela-titulo">{t.titulo}</span>
-                  <span class="platform__tela-texto">{t.texto}</span>
-                </span>
-              </div>
-              <!-- Sem movimento: a tela inteira junto do texto -->
+            <li class="platform__tela" data-tema={t.id} data-titulo={t.titulo}>
+              <span class="platform__tela-n" aria-hidden="true" data-tema-n>{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="platform__tela-titulo" data-tema-titulo>{t.titulo}</h3>
+              <p class="platform__tela-texto" data-tema-texto>{t.texto}</p>
+              <!-- Sem movimento: a captura inteira junto do texto -->
               <div class="platform__tela-shot">
                 <DeviceFrame label={t.titulo} ratio={RATIO}>
                   <Fragment slot="bar"><span class="platform__chip">{platform.dadosIlustrativos}</span></Fragment>
@@ -88,34 +75,23 @@ const RATIO = '1440 / 900';
             </li>
           ))
         }
-        <li class="platform__marker" aria-hidden="true" data-platform-marker></li>
       </ol>
-    </div>
-  </div>
 
-  <div class="container">
-    <div class="platform__recursos">
-      {
-        platform.recursos.map((r) => (
-          <div class="platform__recurso" data-reveal>
-            <h3>{r.titulo}</h3>
-            <p>{r.texto}</p>
-          </div>
-        ))
-      }
+      <nav class="platform__indice" aria-label="Telas da GAPCORE Platform" data-platform-indice>
+        <ol role="list">
+          {
+            platform.telas.map((t, i) => (
+              <li>
+                <button type="button" class="platform__ir" aria-label={`${i + 1}: ${t.titulo}`} aria-current={i === 0 ? 'true' : 'false'} data-ir-tema={i}>
+                  <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="platform__ir-barra" aria-hidden="true"><span data-tema-barra></span></span>
+                </button>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <p class="visually-hidden" aria-live="polite" data-platform-anuncio></p>
     </div>
-
-    <div class="platform__modulos" data-reveal>
-      <div>
-        <p class="platform__modulos-rotulo">Módulos</p>
-        <ul role="list">{atuais.map((m) => <li>{m.nome} <Badge status={m.status} /></li>)}</ul>
-      </div>
-      <div>
-        <p class="platform__modulos-rotulo">Próximos módulos</p>
-        <ul role="list">{proximos.map((m) => <li>{m.nome} <Badge status={m.status} /></li>)}</ul>
-      </div>
-    </div>
-
-    <p class="platform__seguranca" data-reveal><strong>Segurança.</strong> {platform.seguranca}</p>
   </div>
 </section>

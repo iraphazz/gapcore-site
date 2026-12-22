@@ -12,7 +12,7 @@ import {
   ShaderMaterial,
   WebGLRenderer,
 } from 'three';
-import { loadGlobeData, type Globe, type GlobeView } from './globe';
+import { dotSize, loadGlobeData, type Globe, type GlobeView } from './globe';
 
 /**
  * Globo ILUSTRADO em Three.js (Fase 5.5, World): os MESMOS dados de globe.ts (globo.json: Natural Earth + IBGE),
@@ -44,12 +44,16 @@ void main() {
   if (cosc < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const POINTS_FRAG = /* glsl */ `
+uniform float uSize;
+uniform float uDpr;
 uniform float uAlpha;
 uniform float uBrasil;
 varying float vFace;
 varying float vBr;
 void main() {
   float a = 0.18 + 0.72 * clamp(vFace, 0.0, 1.0);
+  // pontos grandes (globo enorme) são redondos; os pequenos continuam quadrados, mais nítidos
+  if (uSize * uDpr > 3.5) a *= 1.0 - smoothstep(0.4, 0.5, length(gl_PointCoord - 0.5));
   vec3 c = vBr > 0.5 ? vec3((255.0 - 71.0 * uBrasil) / 255.0, (255.0 - 127.0 * uBrasil) / 255.0, 1.0) : vec3(1.0);
   gl_FragColor = vec4(c, a * (vBr > 0.5 ? 1.0 : 0.85) * uAlpha);
 }`;
@@ -81,6 +85,7 @@ void main() {
 }`;
 const DISK_FRAG = /* glsl */ `
 uniform float uAlpha;
+uniform float uBorda;
 uniform float uPx;
 varying vec2 vUv;
 void main() {
@@ -92,15 +97,19 @@ void main() {
   vec4 h1 = vec4(123.0, 44.0, 191.0, 0.14 * 255.0) / 255.0;
   vec4 h2 = vec4(42.0, 14.0, 74.0, 0.0);
   vec4 halo = t < 0.35 ? mix(h0, h1, t / 0.35) : mix(h1, h2, (t - 0.35) / 0.65);
+  halo.a *= 1.0 + 0.9 * uBorda * smoothstep(-0.6, 0.9, vUv.y);
   if (d >= 0.92) col = halo;
   // disco: gradiente de #120a20 (luz no alto à esquerda) a #050309
   float inside = 1.0 - smoothstep(1.0 - uPx, 1.0, d);
   float g = clamp((length(vUv - vec2(-0.35, 0.4)) - 0.1) / 0.9, 0.0, 1.0);
   vec3 disk = mix(vec3(18.0, 10.0, 32.0) / 255.0, vec3(5.0, 3.0, 9.0) / 255.0, g);
+  // borda de luz: por dentro do limbo, mais forte no alto (o horizonte da passagem)
+  float limbo = pow(clamp((d - 0.8) / 0.2, 0.0, 1.0), 2.5) * smoothstep(-0.5, 0.9, vUv.y);
+  disk += vec3(184.0, 128.0, 255.0) / 255.0 * limbo * 0.6 * uBorda;
   col = mix(col, vec4(disk, 1.0), inside);
   // contorno 1 px
-  float rim = 1.0 - smoothstep(0.0, uPx * 1.2, abs(d - 1.0));
-  col = mix(col, vec4(233.0 / 255.0, 220.0 / 255.0, 1.0, 1.0), rim * 0.28);
+  float rim = 1.0 - smoothstep(0.0, uPx * (1.2 + uBorda), abs(d - 1.0));
+  col = mix(col, vec4(233.0 / 255.0, 220.0 / 255.0, 1.0, 1.0), rim * (0.28 + 0.6 * uBorda * smoothstep(-0.5, 0.9, vUv.y)));
   gl_FragColor = vec4(col.rgb, col.a * uAlpha);
 }`;
 
@@ -200,7 +209,7 @@ export async function createGlobeThree(canvas: HTMLCanvasElement, opts: { dprMax
   globe.add(coast, ufs, brasil);
 
   // Halo e disco (não giram: ficam no plano da tela)
-  const du = { uAlpha: { value: 1 }, uPx: { value: 0.01 } };
+  const du = { uAlpha: { value: 1 }, uBorda: { value: 0 }, uPx: { value: 0.01 } };
   const disk = new Mesh(new PlaneGeometry(2.8, 2.8), new ShaderMaterial({ uniforms: du, vertexShader: DISK_VERT, fragmentShader: DISK_FRAG, transparent: true, depthTest: false, depthWrite: false }));
   disk.renderOrder = 1;
   scene.add(disk);
@@ -248,19 +257,14 @@ export async function createGlobeThree(canvas: HTMLCanvasElement, opts: { dprMax
     globe.rotation.set(v.lat * RAD, -v.lon * RAD, 0, 'XYZ');
     disk.position.set(cx, -cy, -1);
     disk.scale.setScalar(r);
-    du.uAlpha.value = v.alpha;
     du.uPx.value = 1 / r;
+    du.uBorda.value = v.borda ?? 0;
 
-    const size = Math.max(1, Math.min(3.2, r / 190));
     pu.uR.value = r;
-    pu.uSize.value = size;
+    pu.uSize.value = dotSize(r);
     pu.uBrasil.value = v.brasil;
     pu.uDpr.value = dpr;
-    pu.uAlpha.value = v.alpha;
     for (const m of [coast, ufs, brasil]) (m.material as ShaderMaterial).uniforms.uR!.value = r;
-    (coast.material as ShaderMaterial).uniforms.uOpacity!.value = 0.22 * v.alpha;
-    (ufs.material as ShaderMaterial).uniforms.uOpacity!.value = 0.55 * v.brasil * v.alpha;
-    (brasil.material as ShaderMaterial).uniforms.uOpacity!.value = 0.85 * v.brasil * v.alpha;
     ufs.visible = brasil.visible = v.brasil > 0.01;
 
     // Florianópolis: só na face visível
@@ -273,18 +277,27 @@ export async function createGlobeThree(canvas: HTMLCanvasElement, opts: { dprMax
     if (glow.visible) {
       glow.position.set(cx + r * Math.cos(la) * Math.sin(dl), -(cy - r * (cl0 * Math.sin(la) - sl0 * Math.cos(la) * Math.cos(dl))), 2);
       glow.scale.setScalar(18);
-      gu.uAlpha.value = v.cidade * v.alpha;
     }
 
-    // limpa a tela inteira; com recorte (encaixe na moldura), desenha só dentro da tela da moldura
+    const paint = (alpha: number) => {
+      const p = alpha * (v.pontos ?? 1);
+      du.uAlpha.value = alpha;
+      pu.uAlpha.value = p;
+      gu.uAlpha.value = v.cidade * alpha;
+      (coast.material as ShaderMaterial).uniforms.uOpacity!.value = 0.22 * p;
+      (ufs.material as ShaderMaterial).uniforms.uOpacity!.value = 0.55 * v.brasil * p;
+      (brasil.material as ShaderMaterial).uniforms.uOpacity!.value = 0.85 * v.brasil * p;
+      renderer.render(scene, camera); // limpa a área do scissor antes de desenhar
+    };
+    // no encaixe, a mesma cena duas vezes: fora da moldura (sumindo) e dentro dela
     renderer.setScissorTest(false);
-    renderer.clear();
-    if (v.clip) {
-      const c = v.clip;
-      renderer.setScissorTest(true);
-      renderer.setScissor(c.x, h - c.y - c.h, c.w, c.h);
-    }
-    renderer.render(scene, camera);
+    const c = v.clip;
+    if (!c) return paint(v.alpha);
+    if (c.fora > 0.001) paint(v.alpha * c.fora);
+    else renderer.clear();
+    renderer.setScissorTest(true);
+    renderer.setScissor(c.x, h - c.y - c.h, c.w, c.h); // origem embaixo
+    paint(v.alpha);
   };
 
   return {

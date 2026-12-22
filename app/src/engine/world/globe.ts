@@ -21,8 +21,15 @@ export interface GlobeView {
   brasil: number;
   /** 0–1: ponto de Florianópolis. */
   cidade: number;
-  /** Recorte opcional (a tela da moldura, no encaixe com a captura real). */
-  clip?: { x: number; y: number; w: number; h: number; radius: number } | null;
+  /** 0–1: borda de luz violeta do planeta (o horizonte da passagem). */
+  borda?: number;
+  /** 0–1: brilho dos pontos e contornos (o disco continua opaco). Baixa quando há um título na frente. */
+  pontos?: number;
+  /**
+   * A tela da moldura, no encaixe com a captura real. Fora dela o globo tem a opacidade `fora`, que vai a zero: o limite
+   * nunca anda, fica sempre na borda da moldura (antes o recorte vinha de fora para dentro e aparecia como corte reto).
+   */
+  clip?: { x: number; y: number; w: number; h: number; fora: number } | null;
 }
 
 interface GlobeData {
@@ -35,6 +42,9 @@ interface GlobeData {
 const RAD = Math.PI / 180;
 const BANDS = 6;
 const FLORIPA = { lon: -48.55, lat: -27.6 };
+
+/** Lado do ponto (px): cresce com o globo, para a terra não ficar rala quando ele está enorme. */
+export const dotSize = (r: number) => Math.max(1, r < 608 ? r / 230 : 2.64 + (r - 608) / 360);
 
 /** Polilinhas em radianos, com seno/cosseno da latitude já calculados. */
 interface Lines {
@@ -161,14 +171,21 @@ export async function createGlobe(canvas: HTMLCanvasElement, opts: { dprMax?: nu
   const draw = (v: GlobeView) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    const c = v.clip;
+    if (!c) return paint(v);
+    if (c.fora > 0.001) paint({ ...v, alpha: v.alpha * c.fora });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(c.x, c.y, c.w, c.h);
+    ctx.clip();
+    ctx.clearRect(c.x, c.y, c.w, c.h);
+    paint(v);
+    ctx.restore();
+  };
+
+  const paint = (v: GlobeView) => {
     if (v.alpha <= 0.001 || v.r <= 1) return;
     ctx.save();
-    if (v.clip) {
-      const c = v.clip;
-      ctx.beginPath();
-      ctx.roundRect(c.x, c.y, c.w, c.h, c.radius);
-      ctx.clip();
-    }
     ctx.globalAlpha = v.alpha;
     const { cx, cy, r } = v;
     const sl0 = Math.sin(v.lat * RAD);
@@ -188,13 +205,23 @@ export async function createGlobe(canvas: HTMLCanvasElement, opts: { dprMax?: nu
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(233,220,255,0.28)';
-    ctx.lineWidth = 1;
+    const borda = v.borda ?? 0;
+    if (borda > 0.01) {
+      // luz por dentro do limbo, mais forte no alto
+      const luz = ctx.createRadialGradient(cx, cy + r * 0.05, r * 0.8, cx, cy + r * 0.05, r * 1.05);
+      luz.addColorStop(0, 'rgba(123,44,191,0)');
+      luz.addColorStop(1, `rgba(184,128,255,${0.6 * borda})`);
+      ctx.fillStyle = luz;
+      ctx.fill();
+    }
+    ctx.strokeStyle = `rgba(233,220,255,${0.28 + 0.6 * borda})`;
+    ctx.lineWidth = 1 + borda;
     ctx.stroke();
 
     // Pontos de terra (mais brilho no centro do disco). Uma passada projeta e separa por faixa de brilho
     // (BANDS faixas × branco/Brasil); depois, um fill por faixa: poucas trocas de fillStyle.
-    const size = Math.max(1, Math.min(3.2, r / 190));
+    ctx.globalAlpha = v.alpha * (v.pontos ?? 1);
+    const size = dotSize(r);
     const l0 = v.lon * RAD;
     const tint = v.brasil;
     counts.fill(0);

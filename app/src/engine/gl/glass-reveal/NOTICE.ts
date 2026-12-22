@@ -2,13 +2,13 @@
  * Revelação da Marca em Vidro (GAPCORE, Fase 5.5) — porte do componente "Liquid Glass Logo Reveal" (21st.dev).
  * O código original declara: "Shader and spring timeline ported from zanwei/glass-icon-reveal (MIT):
  * https://github.com/zanwei/glass-icon-reveal". Shader, timeline de molas e motor de SDF abaixo derivam desse
- * trabalho, sob a licença MIT declarada no material de origem.
+ * trabalho, sob a licença MIT do repositório de origem.
  * Licença do invólucro do 21st.dev: não informada no material de origem.
  * Alterações da GAPCORE: logo próprio (símbolo GAPCORE), halo e contorno como uniforms (violeta GAPCORE),
  * dispersão e colorBleed reduzidos, tempo guiado pela rolagem, sem loop nem clique, textura 512/1024 por nível.
  *
- * Texto da licença MIT (o titular e o ano do copyright do projeto de origem não constam no material recebido;
- * conferir em https://github.com/zanwei/glass-icon-reveal):
+ * MIT License
+ * Copyright (c) 2026 Zanwei Guo
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
  * documentation files (the "Software"), to deal in the Software without restriction, including without limitation
  * the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and

@@ -28,31 +28,37 @@ interface Props {
   end?: string;
   /** Parte do progresso em que a tela endireita. */
   range?: [number, number];
+  /** Abaixo desta largura de janela o palco fica reto (a Platform não tem pin no celular). */
+  flatBelow?: number;
   className?: string;
 }
 
 const SHADOW =
   '0 0 #0000004d, 0 9px 20px #0000004a, 0 37px 37px #00000042, 0 84px 50px #00000026, 0 149px 60px #0000000a, 0 233px 65px #00000003';
 
-export default function PerspectiveStage({ children, title, trigger, start = 'top bottom', endVh, endVhMobile, end = 'center center', range = [0, 1], className }: Props) {
+export default function PerspectiveStage({ children, title, trigger, start = 'top bottom', endVh, endVhMobile, end = 'center center', range = [0, 1], flatBelow = 0, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [mobile, setMobile] = useState(false);
+  const [flat, setFlat] = useState(false);
   useEffect(() => {
-    const check = () => setMobile(window.innerWidth <= 768);
+    const check = () => {
+      setMobile(window.innerWidth <= 768);
+      setFlat(window.innerWidth < flatBelow);
+    };
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
-  }, []);
+  }, [flatBelow]);
 
   const progress = useScrollTriggerProgress(
     () => {
       const el = ref.current;
-      if (!el || prefersReducedMotion() || !document.documentElement.classList.contains('motion')) return null;
+      if (!el || window.innerWidth < flatBelow || prefersReducedMotion() || !document.documentElement.classList.contains('motion')) return null;
       const target = trigger ? el.closest(trigger) ?? el : el;
       const len = window.innerWidth <= 768 ? endVhMobile ?? endVh : endVh;
       return { trigger: target, start, end: len !== undefined ? () => `+=${len * window.innerHeight}` : end, invalidateOnRefresh: true };
     },
-    [trigger, start, end, endVh, endVhMobile],
+    [trigger, start, end, endVh, endVhMobile, flat],
     1,
   );
 

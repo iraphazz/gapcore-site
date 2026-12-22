@@ -1,11 +1,11 @@
 /**
- * Soluções imersiva (Ajuste 5.5.1). Este arquivo é o ADAPTADOR do Warp Carousel: warp-carousel.ts e cards.ts não
+ * Soluções imersiva (Ajustes 5.5.1 e 5.5.2). Este arquivo é o ADAPTADOR do Warp Carousel: warp-carousel.ts e cards.ts não
  * mudam; daqui só se usa a API pública (mount, index, setIndex, setAutoplay, onIndexChange, destroy).
  *
  *  - initSolucoes: estado da frente ativa, índice acessível (lista de botões com aria-current), anúncio aria-live,
- *    tom do Campo de Luz, nome gigante com convergência, montagem tardia do carrossel e a FILA DE SINCRONIA.
- *  - initSolucoesStage: a sequência presa do desktop em três atos (entrada, carrossel em tela cheia, saída) e a
- *    composição empilhada do celular.
+ *    tom do halo, montagem tardia do carrossel e a FILA DE SINCRONIA.
+ *  - initSolucoesStage: a sequência presa do desktop em três atos (entrada por cima do Hero ainda fixo, carrossel em
+ *    tela cheia, saída) e a composição empilhada do celular, que sobe por cima do título em fluxo normal.
  *
  * Fila de sincronia (causa do card errado no vídeo de revisão): o motor anima a troca de forma RELATIVA —
  * applyIndex() calcula o destino como round(P − DRIFT) + delta. Se um setIndex chega antes de o giro anterior
@@ -25,16 +25,14 @@ import type { WarpCarousel } from './warp-carousel';
 import { servicos } from '../../content/servicos';
 import { motion } from '../motion/tokens';
 import { getLenis } from '../motion/lenis';
-import { createConverge, type Converge } from '../motion/converge-text';
-import { createDepthLayers, type DepthLayers } from '../motion/parallax-layers';
+import { HERO_LIGHT, PLATFORM_LIGHT } from '../light/presets';
+import { blurInTimeline } from '../motion/text-blur';
 import { registerWarpScene } from '../gl/adapters/warp';
 import { requestRefresh } from '../motion/refresh';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const FONT = '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-/** O mesmo nome do evento exportado por components/react/LightField.tsx (sem importar React no boot). */
-const LIGHT_FIELD_EVENT = 'gapcore:light-field';
 /** Tempo seguro entre trocas do carrossel (ver o comentário do arquivo). */
 const SAFE_MS = { one: 850, two: 1500, afterUser: 2200 } as const;
 
@@ -54,23 +52,18 @@ export interface SolucoesHandle {
   destroy(): void;
 }
 
-const lightField = (detail: { tint?: string; active?: boolean }) =>
-  window.dispatchEvent(new CustomEvent(LIGHT_FIELD_EVENT, { detail: { channel: 'solucoes', ...detail } }));
-
 export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boolean }): SolucoesHandle | null {
   const stage = section.querySelector<HTMLElement>('[data-warp-stage]');
   const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-frente]'));
   const buttons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-ir]'));
   const anuncio = section.querySelector<HTMLElement>('[data-solucoes-anuncio]');
   const leitura = section.querySelector<HTMLElement>('[data-frente-panels]');
-  const gigante = section.querySelector<HTMLElement>('[data-nome-gigante]');
   if (!stage || panels.length !== servicos.length || buttons.length !== servicos.length) return null;
 
   let active = 0;
   let mode: Modo = reduced ? 'estatico' : 'pilha';
   let carousel: WarpCarousel | null = null;
   let disposed = false;
-  let converge: Converge | null = null;
   let navigate: ((i: number) => void) | null = null;
   let offWarp = () => {};
   const listeners: ((i: number, o: Origem) => void)[] = [];
@@ -80,17 +73,29 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
   let want = 0;
   let safeAt = 0;
   let pumpTimer = 0;
-  // Fora da tela o motor pausa os quadros e P não anda: a espera por tempo deixaria de valer. Só se troca com o
-  // carrossel à vista; ao voltar, espera os quadros recomeçarem (o giro pendente termina de uma vez).
+  // Fora da tela (ou com a aba oculta) o motor congela o giro e, na volta, continua de onde parou: o tempo que faltava
+  // para o ponto seguro também congela. Só se troca com o carrossel à vista.
   let onScreen = false;
-  const ioStage = new IntersectionObserver((entries) => {
-    const vis = entries.some((e) => e.isIntersecting);
-    if (vis && !onScreen) {
-      safeAt = Math.max(safeAt, performance.now() + 150);
-      if (!pumpTimer) pumpTimer = window.setTimeout(pump, 166);
-    }
+  let intersects = false;
+  let restante = 0;
+  const syncVisible = () => {
+    const vis = intersects && !document.hidden;
+    if (vis === onScreen) return;
     onScreen = vis;
+    const now = performance.now();
+    if (!vis) {
+      restante = Math.max(0, safeAt - now);
+      return;
+    }
+    safeAt = now + restante + 150;
+    window.clearTimeout(pumpTimer);
+    pumpTimer = window.setTimeout(pump, safeAt - now + 16);
+  };
+  const ioStage = new IntersectionObserver((entries) => {
+    intersects = entries[entries.length - 1]!.isIntersecting;
+    syncVisible();
   });
+  document.addEventListener('visibilitychange', syncVisible);
   ioStage.observe(stage);
   // Troca em andamento: segura toque e setas na captura (o motor ouve no elemento interno).
   const guard = (e: Event) => {
@@ -100,6 +105,23 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
     if (e instanceof KeyboardEvent) e.preventDefault();
   };
   stage.addEventListener('pointerdown', guard, true);
+  /**
+   * Rolar a página com o dedo sobre o carrossel: o navegador assume o gesto e manda um pointercancel em (0, 0), que o
+   * motor lê como um arrasto até a borda e troca de frente. Aqui o cancelamento chega a ele na posição em que o dedo
+   * tocou: arrasto nulo, nada muda (Ajuste 5.5.3; o motor não é alterado).
+   */
+  let toque = { x: 0, y: 0 };
+  const onTouchDown = (e: PointerEvent) => (toque = { x: e.clientX, y: e.clientY });
+  const onCancel = (e: PointerEvent) => {
+    if (!e.isTrusted) return;
+    e.stopPropagation();
+    const r = stage.getBoundingClientRect();
+    const init = { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, clientX: toque.x, clientY: toque.y };
+    e.target?.dispatchEvent(new PointerEvent('pointermove', init));
+    e.target?.dispatchEvent(new PointerEvent('pointercancel', { ...init, clientX: r.left + r.width / 2 })); // no centro: não é clique num vizinho
+  };
+  stage.addEventListener('pointerdown', onTouchDown, true);
+  stage.addEventListener('pointercancel', onCancel, true);
   stage.addEventListener('keydown', guard, true);
   const pump = () => {
     pumpTimer = 0;
@@ -133,19 +155,6 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
     gsap.fromTo(parts, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.06, ease: motion.ease.out, clearProps: 'transform,opacity,visibility' });
   };
 
-  /** Nome gigante: troca o texto e as letras convergem (com movimento); estático no modo reduzido. */
-  const swapGigante = (index: number) => {
-    if (!gigante) return;
-    const nome = servicos[index]!.nome;
-    converge?.revert();
-    converge = null;
-    gigante.textContent = nome;
-    gigante.style.setProperty('--len', String(nome.length));
-    if (reduced) return;
-    converge = createConverge(gigante, { spreadEm: 0.3, rotate: 30 });
-    converge.tween({ defaults: { duration: 1.1, ease: motion.ease.out } });
-  };
-
   function show(index: number, origem: Origem = 'api'): void {
     if (index === active || index < 0 || index >= panels.length) return;
     const prev = panels[active]!;
@@ -155,8 +164,6 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === index)));
     section.style.setProperty('--acento', s.acento);
     section.style.setProperty('--tom', s.tom);
-    lightField({ tint: s.tom });
-    swapGigante(index);
     if (anuncio) anuncio.textContent = `${s.nome}: ${s.linhaCurta}`;
     prev.classList.remove('is-active');
     prev.setAttribute('inert', '');
@@ -293,7 +300,6 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
     selectFromScroll: (i) => show(i, 'rolagem'),
     setMode: (m) => {
       mode = m;
-      if (m !== 'pin') lightField({ active: true });
     },
     setNavigator: (fn) => {
       navigate = fn;
@@ -303,11 +309,13 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
       io.disconnect();
       ioReveal.disconnect();
       ioStage.disconnect();
+      document.removeEventListener('visibilitychange', syncVisible);
       stage.removeEventListener('pointerdown', guard, true);
+      stage.removeEventListener('pointerdown', onTouchDown, true);
+      stage.removeEventListener('pointercancel', onCancel, true);
       stage.removeEventListener('keydown', guard, true);
       window.clearTimeout(pumpTimer);
       offWarp();
-      converge?.revert();
       carousel?.destroy();
       buttons.forEach((b) => {
         b.removeEventListener('click', onClick);
@@ -320,21 +328,27 @@ export function initSolucoes(section: HTMLElement, { reduced }: { reduced: boole
 }
 
 /**
- * Durações do pin do desktop, em alturas de tela: ato 1 (entrada) + 1 tela por frente (ato 2) + saída (ato 3).
- * Total 1,4 + 4 × 1 + 0,6 = 6 telas.
+ * Durações do pin do desktop, em alturas de tela: ato 1 (entrada, sobre o fim do pin do Hero) + 1 tela por frente
+ * (ato 2) + saída (ato 3), que é o trecho em que a Platform já sobe por cima (PLATFORM_LIGHT.desktop.sobre).
+ * O ato 1 acaba um pouco antes de o Hero se soltar (HERO_LIGHT.desktop.sobre): nesse ponto o
+ * palco já cobre a tela inteira.
  */
-export const SOLUCOES_PIN = { entrada: 1.4, passo: 1, saida: 0.6 } as const;
+export const SOLUCOES_PIN = { entrada: HERO_LIGHT.desktop.sobre - 0.05, passo: 1, saida: PLATFORM_LIGHT.desktop.sobre } as const;
 
 /** Partes do texto de uma frente, com a profundidade de cada uma (data-prof). */
 function textParts(article: HTMLElement) {
   const q = (s: string) => article.querySelector<HTMLElement>(s);
   return {
     head: q('[data-parte="0"]'),
+    indice: q('.frente__indice'),
+    nome: q('.frente__nome'),
     linha: q('[data-parte="1"]'),
     corpo: q('[data-parte="2"]'),
     rotulo: q('.frente__rotulo'),
     itens: Array.from(article.querySelectorAll<HTMLElement>('[data-item]')),
     pe: q('[data-parte="3"]'),
+    condicao: q('.frente__condicao'),
+    ligacao: q('.frente__ligacao'),
     prof: (el: HTMLElement | null) => Number(el?.dataset.prof ?? 0.3),
   };
 }
@@ -342,17 +356,14 @@ function textParts(article: HTMLElement) {
 export function initSolucoesStage(section: HTMLElement, sol: SolucoesHandle | null, { reduced }: { reduced: boolean }): () => void {
   const pin = section.querySelector<HTMLElement>('[data-solucoes-pin]');
   const palco = section.querySelector<HTMLElement>('[data-solucoes-palco]');
-  const cena = section.querySelector<HTMLElement>('[data-depth-layers]');
-  const tituloBox = section.querySelector<HTMLElement>('[data-solucoes-titulo-box]');
-  const tituloH = section.querySelector<HTMLElement>('[data-solucoes-titulo-h]');
+  const halo = section.querySelector<HTMLElement>('[data-solucoes-halo]');
+  const horizonte = section.querySelector<HTMLElement>('[data-solucoes-horizonte]');
   const leitura = section.querySelector<HTMLElement>('[data-frente-panels]');
   const indice = section.querySelector<HTMLElement>('[data-solucoes-indice]');
   const saida = section.querySelector<HTMLElement>('[data-solucoes-saida]');
-  const giganteLayer = section.querySelector<HTMLElement>('.solucoes__camada--gigante');
-  const plano = section.querySelector<HTMLElement>('.solucoes__plano');
   const articles = Array.from(section.querySelectorAll<HTMLElement>('[data-frente]'));
   const barras = Array.from(section.querySelectorAll<HTMLElement>('[data-barra]'));
-  if (!sol || !pin || !palco || !cena || !leitura || !indice || !saida || !giganteLayer || reduced || !document.documentElement.classList.contains('motion'))
+  if (!sol || !pin || !palco || !halo || !horizonte || !leitura || !indice || !saida || reduced || !document.documentElement.classList.contains('motion'))
     return () => {};
   const N = servicos.length;
   const { entrada: A1, passo: S, saida: A3 } = SOLUCOES_PIN;
@@ -376,30 +387,38 @@ export function initSolucoesStage(section: HTMLElement, sol: SolucoesHandle | nu
   const total = A1 + N * S + A3;
   const mm = gsap.matchMedia();
 
+  // Quanto a seção sobe por cima do Hero fixo (sem o pin do Hero não há sobreposição).
+  const sobrepor = (telas: number) => {
+    if (!document.documentElement.classList.contains('has-hero-light')) return () => {};
+    section.style.setProperty('--sobre', String(1 + telas));
+    section.classList.add('is-sobre');
+    return () => {
+      section.classList.remove('is-sobre');
+      section.style.removeProperty('--sobre');
+    };
+  };
+
   /* ── Desktop: a sequência presa em três atos ───────────────────────── */
   mm.add('(min-width: 1024px)', () => {
     sol.setMode('pin');
     section.classList.add('is-pin');
-    // Sobreposição ao último quadro do Hero: a seção começa exatamente onde o pin do Hero termina e fica invisível até
-    // lá; o primeiro quadro do ato 1 (o título no mesmo lugar, sobre a mesma cor) é igual ao último do Hero.
-    const sobre = document.documentElement.classList.contains('has-hero-light');
-    if (sobre) section.classList.add('is-sobre', 'is-oculta');
-    const heroH2 = document.getElementById('solucoes-title');
-
-    const depth: DepthLayers = createDepthLayers(cena, { drive: 'external', amount: -120 });
+    const offSobre = sobrepor(HERO_LIGHT.desktop.sobre);
     const vh = () => window.innerHeight;
-    const S0 = 0.56; // escala do palco ao fim da rotação (o "card" do Container Scroll), antes de crescer
+    const fim = A1 + N * S;
     let navigating = false;
-    let lfActive = true;
 
-    const setVisible = (on: boolean) => section.classList.toggle('is-oculta', sobre && !on);
-    /** Alinha o título do ato 1 à chamada do Hero (mesmo lugar na tela no quadro da troca). */
-    const alignTitle = () => {
-      if (!heroH2 || !tituloH || !tituloBox) return;
-      tituloBox.style.translate = '';
-      const a = heroH2.getBoundingClientRect();
-      const b = tituloH.getBoundingClientRect();
-      if (a.height && b.height) tituloBox.style.translate = `0 ${Math.round(a.top - b.top)}px`;
+    /**
+     * Estados que dependem só da rolagem (não do scrub):
+     *  - is-oculta: antes do pin, a seção ainda sobe pelo fluxo por trás da cena; não aparece nem recebe cliques.
+     *  - is-cheia: o palco cobre a tela. O fundo da seção fica opaco e o texto passa a aceitar cliques; antes disso o
+     *    Hero (luz e título) aparece por trás.
+     *  - is-dissolvendo: o palco não está em tela cheia (atos 1 e 3) e a máscara dissolve as bordas dele.
+     */
+    const setStates = (self: ScrollTrigger) => {
+      section.classList.toggle('is-oculta', self.scroll() < self.start);
+      const t = self.progress * total;
+      section.classList.toggle('is-cheia', t >= A1);
+      section.classList.toggle('is-dissolvendo', t < A1 || t > fim);
     };
 
     const tl = gsap.timeline({
@@ -411,20 +430,11 @@ export function initSolucoesStage(section: HTMLElement, sol: SolucoesHandle | nu
         pin: true,
         scrub: true,
         invalidateOnRefresh: true,
-        onRefresh: (self) => setVisible(self.scroll() >= self.start - 1),
-        onToggle: (self) => {
-          setVisible(self.scroll() >= self.start - 1);
-          if (self.isActive && self.direction > 0 && self.progress < 0.02) alignTitle();
-        },
+        onRefresh: setStates,
+        onToggle: setStates,
         onUpdate: (self) => {
-          setVisible(self.scroll() >= self.start - 1);
+          setStates(self);
           const t = self.progress * total;
-          // Campo de Luz só no ato 1 (no ato 2 o carrossel cobre a tela: ele cede a vaga no gl-budget)
-          const lf = t < A1 * 0.97;
-          if (lf !== lfActive) {
-            lfActive = lf;
-            lightField({ active: lf });
-          }
           const u = Math.max(0, t - A1) / S;
           const i = Math.min(N - 1, Math.floor(u));
           if (t >= A1 && t < A1 + N * S) refit();
@@ -436,53 +446,76 @@ export function initSolucoesStage(section: HTMLElement, sol: SolucoesHandle | nu
     });
     const trigger = tl.scrollTrigger ?? null;
 
-    /* Ato 1: entrada (Container Scroll + parallax) */
-    const proxy = { a: 0 };
-    tl.to(proxy, { a: 1, duration: A1, onUpdate: () => depth.setProgress(proxy.a) }, 0);
-    tl.fromTo(
-      palco,
-      { y: () => vh(), scale: S0 * 1.05, rotateX: 20, borderRadius: 40 },
-      { y: () => vh() * 0.2, scale: S0, rotateX: 0, borderRadius: 40, duration: 0.55 * A1 },
-      0,
-    ).to(palco, { y: 0, scale: 1, borderRadius: 0, duration: 0.45 * A1 }, 0.55 * A1);
-    // O primeiro quadro precisa ser igual ao último do Hero (título sobre a cor lisa): a luz e os planos acendem aqui.
-    const fundoLayers = Array.from(cena.querySelectorAll<HTMLElement>('[data-depth]')).filter((l) => l !== cena.querySelector('[data-solucoes-titulo]'));
-    tl.fromTo(fundoLayers, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 * A1 }, 0);
-    if (tituloBox) tl.to(tituloBox, { autoAlpha: 0, duration: 0.3 * A1 }, 0.18 * A1);
-    tl.fromTo(leitura, { '--leitura-veu': 0 }, { '--leitura-veu': 1, duration: 0.25 }, A1 - 0.25);
-    tl.fromTo(indice, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, A1 - 0.2);
+    /*
+     * Ato 1: os planos sobem em velocidades diferentes, sobre a luz e o título do Hero (que são os mais lentos).
+     * O palco é o plano mais próximo: aparece enquanto o título se forma, quase para enquanto se lê a linha de apoio e
+     * então passa na frente do título e cresce até a tela inteira. Só enquanto ele cresce a máscara (--dissolve)
+     * dissolve as bordas dele na luz.
+     */
+    const a = 0.24 * A1;
+    const b = 0.5 * A1;
+    tl.fromTo(palco, { y: () => vh() }, { y: () => vh() * 0.66, duration: a, ease: 'sine.out' }, 0)
+      .to(palco, { y: () => vh() * 0.54, duration: b - a }, a)
+      .to(palco, { y: 0, duration: A1 - b, ease: 'sine.inOut' }, b)
+      .fromTo(palco, { rotateX: 18, scale: 0.76 }, { rotateX: 0, scale: 1, duration: A1 }, 0)
+      .fromTo(palco, { '--dissolve': 1 }, { '--dissolve': 0, duration: A1 - b, ease: 'power1.in' }, b)
+      .fromTo(horizonte, { y: () => vh() * 0.5 }, { y: () => vh() * -0.1, duration: A1 }, 0)
+      .fromTo(horizonte, { opacity: 0 }, { opacity: 1, duration: a }, 0)
+      .fromTo(halo, { opacity: 0 }, { opacity: 1, duration: b }, 0)
+      .fromTo(leitura, { '--leitura-veu': 0 }, { '--leitura-veu': 1, duration: 0.25 }, A1 - 0.25)
+      // só opacity: escondido por visibility no meio de um refresh, o botão focado não receberia o foco de volta
+      // (fora do ato 2 quem esconde é a classe is-dissolvendo)
+      .fromTo(indice, { opacity: 0 }, { opacity: 1, duration: 0.1 }, A1);
 
-    /* Ato 2: uma tela por frente; o texto entra parte por parte e sai antes da próxima */
+    /*
+     * Ato 2: uma tela por frente; o texto entra parte por parte e sai antes da próxima. Nome, linha curta e condição
+     * entram com Text Blur In (as palavras seguem a rolagem, ida e volta); os itens, um a um.
+     */
+    const offs: (() => void)[] = [];
     articles.forEach((art, i) => {
       const seg = A1 + i * S;
       const p = textParts(art);
-      const enter = (el: HTMLElement | null, at: number, prof: number, dur = 0.12) => {
-        if (el) tl.fromTo(el, { autoAlpha: 0, y: 26 + prof * 70 }, { autoAlpha: 1, y: 0, duration: dur }, seg + at);
+      const rise = (el: HTMLElement | null, at: number, prof: number, dur = 0.12) => {
+        if (el) tl.fromTo(el, { y: 26 + prof * 70 }, { y: 0, duration: dur }, seg + at);
       };
-      enter(p.head, 0, p.prof(p.head));
-      enter(p.linha, 0.06, p.prof(p.linha));
-      enter(p.rotulo, 0.12, p.prof(p.corpo), 0.08);
-      const span = 0.24;
-      p.itens.forEach((it, k) => enter(it, 0.14 + (k * span) / Math.max(1, p.itens.length), p.prof(p.corpo), 0.1));
-      enter(p.pe, 0.4, p.prof(p.pe), 0.1);
+      const fade = (el: HTMLElement | null, at: number, dur = 0.1) => {
+        if (el) tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: dur }, seg + at);
+      };
+      rise(p.head, 0, p.prof(p.head));
+      fade(p.indice, 0);
+      offs.push(blurInTimeline(tl, p.nome, seg, 0.12));
+      rise(p.linha, 0.05, p.prof(p.linha));
+      offs.push(blurInTimeline(tl, p.linha, seg + 0.05, 0.14));
+      rise(p.rotulo, 0.12, p.prof(p.corpo), 0.08);
+      fade(p.rotulo, 0.12, 0.08);
+      const span = 0.22;
+      p.itens.forEach((it, k) => {
+        const at = 0.14 + (k * span) / Math.max(1, p.itens.length);
+        rise(it, at, p.prof(p.corpo), 0.1);
+        fade(it, at);
+      });
+      rise(p.pe, 0.36, p.prof(p.pe), 0.1);
+      fade(p.pe, 0.36, 0.04); // o fio acima da condição
+      offs.push(blurInTimeline(tl, p.condicao, seg + 0.36, 0.14));
+      fade(p.ligacao, 0.42);
       // parallax do próprio texto: cada parte deriva na sua velocidade enquanto se lê
       [p.head, p.linha, p.corpo, p.pe].forEach((el) => {
-        if (el) tl.to(el, { y: `-=${Math.round(p.prof(el) * 44)}`, duration: 0.34 }, seg + 0.52);
+        if (el) tl.to(el, { y: `-=${Math.round(p.prof(el) * 30)}`, duration: 0.34 }, seg + 0.52);
       });
-      if (i < N - 1) tl.fromTo(art, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -48, duration: 0.1, immediateRender: false }, seg + 0.86);
+      tl.fromTo(art, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -48, duration: 0.1, immediateRender: false }, seg + (i < N - 1 ? 0.86 : 0.92));
     });
 
-    /* Ato 3: o carrossel recua e escurece; o pin solta para a Platform */
-    const fim = A1 + N * S;
-    tl.to(palco, { scale: 0.92, rotateX: -8, duration: A3 * 0.9 }, fim)
-      .to([leitura, indice, giganteLayer], { autoAlpha: 0, duration: A3 * 0.5 }, fim)
-      .fromTo(saida, { opacity: 0 }, { opacity: 1, duration: A3 * 0.9 }, fim)
-      .to({}, { duration: A3 * 0.1 }, fim + A3 * 0.9);
+    /* Ato 3: o carrossel recua devagar, no plano de trás, enquanto a luz da Platform sobe por cima dele (Ajuste 5.5.3). */
+    tl.to(palco, { scale: 0.88, rotateX: -5, y: () => vh() * -0.05, '--dissolve': 1, duration: A3 }, fim)
+      .to(indice, { opacity: 0, duration: 0.08 }, fim - 0.08)
+      .to(leitura, { autoAlpha: 0, duration: 0.2 }, fim)
+      .fromTo(saida, { opacity: 0 }, { opacity: 1, duration: A3 * 0.7 }, fim)
+      .to(palco, { opacity: 0.25, duration: A3 * 0.35 }, fim + A3 * 0.35);
 
     // Índice e cliques no carrossel: a rolagem vai até o meio da frente escolhida.
     sol.setNavigator((i) => {
       if (!trigger) return;
-      const y = trigger.start + ((A1 + (i + 0.55) * S) / total) * (trigger.end - trigger.start);
+      const y = trigger.start + ((A1 + (i + 0.6) * S) / total) * (trigger.end - trigger.start);
       navigating = true;
       sol.show(i);
       const done = () => (navigating = false);
@@ -500,44 +533,31 @@ export function initSolucoesStage(section: HTMLElement, sol: SolucoesHandle | nu
       sol.setNavigator(null);
       tl.scrollTrigger?.kill();
       tl.kill();
-      depth.destroy();
-      section.classList.remove('is-pin', 'is-sobre', 'is-oculta');
-      const all = articles.flatMap((a) => [a, ...a.querySelectorAll<HTMLElement>('[data-parte], .frente__rotulo, [data-item]')]);
-      gsap.set([palco, leitura, indice, saida, giganteLayer, ...fundoLayers, ...all], { clearProps: 'all' });
-      if (tituloBox) {
-        gsap.set(tituloBox, { clearProps: 'all' });
-        tituloBox.style.translate = '';
-      }
-      barras.forEach((b) => (b.style.transform = ''));
+      offs.forEach((f) => f());
+      offSobre();
+      section.classList.remove('is-pin', 'is-oculta', 'is-cheia', 'is-dissolvendo');
+      const all = articles.flatMap((art) => [art, ...art.querySelectorAll<HTMLElement>('[data-parte], .frente__indice, .frente__rotulo, .frente__ligacao, [data-item]')]);
+      gsap.set([palco, halo, horizonte, leitura, indice, saida, ...all], { clearProps: 'all' });
+      barras.forEach((x) => (x.style.transform = ''));
       sol.setMode('pilha');
     };
   });
 
-  /* ── Celular e tablet: empilhado, sem pin; entrada simples e no máximo 2 camadas ─ */
+  /* ── Celular e tablet: sem pin próprio. A seção sobe em fluxo normal por cima do título, com o Hero ainda fixo ─ */
   mm.add('(max-width: 1023px)', () => {
     sol.setMode('pilha');
-    const tweens = [
-      gsap.fromTo(
-        palco,
-        { y: 60, scale: 0.9, rotateX: 8, transformPerspective: 900 },
-        {
-          y: 0,
-          scale: 1,
-          rotateX: 0,
-          ease: 'none',
-          scrollTrigger: { trigger: palco, start: 'top bottom', end: 'top 30%', scrub: true, onLeave: refit },
-        },
-      ),
-      ...(plano ? [gsap.fromTo(plano, { yPercent: 0 }, { yPercent: -30, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } })] : []),
-      gsap.fromTo(giganteLayer, { y: 40 }, { y: -60, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } }),
-    ];
+    const offSobre = sobrepor(0);
+    const tween = gsap.fromTo(
+      palco,
+      { scale: 0.86, rotateX: 8, transformPerspective: 900 },
+      { scale: 1, rotateX: 0, ease: 'none', scrollTrigger: { trigger: palco, start: 'top bottom', end: 'top 20%', scrub: true, onLeave: refit } },
+    );
     requestRefresh();
     return () => {
-      tweens.forEach((t) => {
-        t.scrollTrigger?.kill();
-        t.kill();
-      });
-      gsap.set([palco, giganteLayer, ...(plano ? [plano] : [])], { clearProps: 'all' });
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      offSobre();
+      gsap.set(palco, { clearProps: 'all' });
     };
   });
   return () => mm.revert();

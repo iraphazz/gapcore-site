@@ -1,0 +1,172 @@
+GAPCORE V2: AJUSTE 5.5.4, WORLD: DO CRM DIRETO PARA O GLOBO, COM TÍTULOS EM 3D
+Prompt de execução autônoma para o Claude Code
+Diretório: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2\app
+
+======================================================================
+0. CONTEXTO E PEDIDO DO DONO
+======================================================================
+
+O Ajuste 5.5.3 (Platform com vídeos) foi APROVADO. Hero, Soluções e a cena da Platform ficam como estão.
+
+Pedido, nas palavras do dono:
+  "Assim que sai do CRM, o globo já começa a aparecer com o efeito scroll animation e o parallax animation. E as informações, que tal colocarmos os textos 3D?"
+
+O que impede isso hoje:
+  A) Entre a cena do CRM e o World há um bloco com quatro caixas de texto, módulos e segurança (platform__recursos, platform__modulos, platform__seguranca).
+  B) O World abre com uma tela quase vazia, só com luz, e o globo demora a aparecer.
+  C) As informações ficam num menu de 6 caixas ao lado, estilo que já saiu de Soluções e da Platform.
+  D) Perto do encaixe, o globo aparece cortado em linha reta do lado direito. Causa provável, a confirmar: em viewAt() o recorte (clip) começa quando a moldura ainda está quase invisível.
+
+======================================================================
+1. REGRAS DE EXECUÇÃO
+======================================================================
+
+- Autônomo: execute, teste e corrija sem pedir aprovações intermediárias.
+- Backup antes de alterar: app (sem node_modules, dist e .astro) em Gapcorev2\backup-pre-world-3d\. Não sobrescreva backups existentes.
+- Sem commit, push ou publicação. Porta 4321, nunca 5500. Use "py", não "python".
+- Continuam valendo a seção 2 (regras do dono) e a seção 10 (honestidade nos testes) de ..\docs\PROMPT_CLAUDE_CODE_CAMADA_VISUAL.txt.
+- Nenhuma dependência nova. Nenhuma imagem ou vídeo gerado por IA.
+- NENHUM acesso à internet para dados ou mapas: Overpass, IBGE e OpenFreeMap não são consultados. Use as capturas e os dados que já existem.
+- Todo texto vem de src\content\world.ts e platform.ts, como está.
+
+Liberados nesta tarefa:
+  - tudo em engine\world\, World.astro, world.css e WORLD_LIGHT em presets.ts;
+  - em platform-stage.ts, platform.css e PLATFORM_LIGHT: SÓ a saída da cena (depois do sexto tema);
+  - o bloco de recursos, módulos e segurança: lugar e aparência, não o texto;
+  - tools\world\build_globe.py, para gerar mais pontos a partir dos dados locais, se precisar.
+
+Não mudam:
+  - Hero, Soluções e a cena da Platform até o fim do sexto tema, incluindo os vídeos;
+  - warp-carousel.ts, cards.ts, motor do Particle Agent, light-reveal.ts;
+  - Projetos, Processo e Contato;
+  - as capturas reais do World e os dados do OpenStreetMap.
+
+======================================================================
+2. DO CRM DIRETO PARA O GLOBO (desktop >= 1024 px, com movimento)
+======================================================================
+
+2.1 Tirar o bloco do meio do caminho
+  - Mova recursos, módulos e segurança para DEPOIS do World, antes de Projetos, como fechamento dos produtos.
+  - Nada do texto se perde. Para dar contexto, use o título já existente ("GAPCORE Platform") como rótulo do bloco, sem repetir o h2 nem o id #platform.
+  - Tire as caixas: textos soltos, bem espaçados, com Text Blur In e fios discretos. Mantenha os status (Disponível, Beta, Em breve).
+
+2.2 A tomada
+  Uma câmera que se afasta até o espaço:
+    1. O sexto tema termina. A tela do CRM recua para o fundo e escurece, sem apagar de repente.
+    2. Ao mesmo tempo, o globo já surge de baixo, ENORME: primeiro só a curva do planeta, atravessando a tela como um horizonte, com a borda de luz violeta.
+    3. Com a rolagem, a câmera se afasta: o globo diminui, sobe e gira até caber inteiro na tela.
+    4. "GAPCORE World" aparece em 3D, vindo de trás do planeta (seção 3).
+
+2.3 Como
+  - A mesma técnica aprovada nas etapas anteriores: dois pins sobrepostos, com o World começando antes do fim da Platform.
+  - O globo começa a aparecer no máximo 0,2 tela depois do fim do sexto tema.
+  - O fundo continua na cor final da Platform (--c-after). WORLD_LIGHT.options recebe beforeColor com essa cor, nunca o preto puro. Se a luz em arco atual competir com a borda luminosa do globo, deixe só uma das duas e registre.
+  - Durante a sobreposição, a seção de cima não bloqueia cliques na de baixo.
+  - Parallax com poucos planos: estrelas quase paradas, tela do CRM recuando, título em velocidade média, globo como o plano mais forte. O globo percorre pelo menos 3 vezes a distância das estrelas. Meça e registre.
+  - Com o globo gigante, confira se os pontos não ficam ralos. Se ficarem, gere mais pontos com build_globe.py, só com dados locais, ou ajuste o tamanho deles pelo raio.
+  - Use o globo Three.js atual (globe-three.ts) e mantenha a reserva em 2D funcionando com a mesma animação.
+  - Um h2 só (#world-title), com o selo Beta e a linha de apoio.
+  - A âncora #world (menu) usa pinAnchor e para num quadro completo: globo inteiro e título legível.
+
+======================================================================
+3. TEXTOS EM 3D
+======================================================================
+
+3.1 O que é 3D e o que não é
+  - Em 3D: "GAPCORE World" e os TÍTULOS dos 6 passos.
+  - Lisas e de frente: linha de apoio, descrições, notas e selos. Texto pequeno inclinado fica difícil de ler. Elas entram com Text Blur In.
+
+3.2 O efeito
+  - Nos passos do globo (abertura, "O globo" e "A região"), o título gira em volta do planeta como um anel: as letras vêm de trás, somem atrás do globo, passam na frente e param de frente para quem lê, em linha legível.
+  - Nos passos com tela real, o título entra vindo da profundidade, girando até ficar de frente, sem passar por cima da interface.
+  - As letras têm espessura visível, com a lateral em violeta escuro e a frente branca. Deve parecer um objeto sólido e discreto, nunca letreiro antigo nem neon.
+  - Ao parar, o título fica totalmente legível durante a maior parte do passo. O movimento está na entrada e na saída.
+
+3.3 Como (caminho recomendado)
+  - Texto em HTML com CSS 3D (perspective, preserve-3d), letra por letra, comandado pela timeline da seção. Continua nítido, leve e lido por leitores de tela.
+  - Para passar atrás do globo: duas camadas do mesmo título, uma atrás e outra na frente do canvas, mostrando cada letra só na camada certa conforme a profundidade. As duas são aria-hidden. Uma única cópia acessível guarda a frase inteira.
+  - O canvas do globo precisa cobrir de verdade as letras de trás: o disco do planeta tem que ser opaco nessa hora.
+  - Espessura com poucas camadas empilhadas ou sombras em degrau. Meça o custo.
+  - Se testar letras em geometria do Three.js, elas precisam de acentos corretos, da mesma fonte Inter e do mesmo contexto WebGL do globo. Só troque se ficar claramente melhor, e registre por quê.
+
+======================================================================
+4. OS SEIS PASSOS
+======================================================================
+
+- Saem o menu em caixas, o marcador (Flip) e o quadro em volta do texto. Entra a mesma linguagem da Platform: número, título e descrição soltos à esquerda, e índice 01 a 06 discreto, com clique, setas, Home, End, aria-current e aviso por aria-live.
+- Passos 1 e 2 (globo e região): o globo é o protagonista, grande, com o texto ao lado. Ele gira sozinho devagar, e a rolagem leva até a América do Sul e o Brasil.
+- Encaixe: o globo continua se transformando na tela real do Brasil. Esse efeito é aprovado e precisa ficar exato. Corrija o corte reto (item D): a moldura tem que estar visível ANTES de o recorte aparecer.
+- Os títulos em 3D já saíram do caminho antes do encaixe começar.
+- Passos 3 a 6 (telas reais): tela com cerca de 70% da largura, como na Platform. O zoom na parte importante acontece sozinho ao entrar no passo, uma vez, e não pela rolagem. A rolagem passa as informações.
+- O voo do ponto do mapa até o Kanban continua, com partida e chegada nos mesmos lugares.
+- Título, descrição, tela, selo, nota e índice batem SEMPRE, inclusive com rolagem rápida, para trás e por clique.
+
+Continuam visíveis e corretos:
+  - "Ilustração, não é a tela do produto" enquanto o globo desenhado estiver em cena;
+  - "Tela real · dados do OpenStreetMap" e "Dados ilustrativos", cada um no seu momento;
+  - © colaboradores do OpenStreetMap, OpenFreeMap, cobertura e módulo em beta.
+
+======================================================================
+5. CELULAR E TABLET (< 1024 px)
+======================================================================
+
+- Sem pin longo. O globo, e depois a tela, ficam presos no alto (position: sticky), e os textos passam embaixo, como na Platform.
+- O globo também surge grande e se afasta, na passagem vinda da Platform, em fluxo normal e sem tela vazia.
+- Títulos em 3D mais simples: entram girando da profundidade e param de frente, sem o anel em volta do globo.
+- Enquadramento fixo por passo, com a parte importante da tela legível.
+- A página não pode ficar mais larga que a tela, inclusive ao girar o aparelho.
+
+======================================================================
+6. MOVIMENTO REDUZIDO E SEM JAVASCRIPT
+======================================================================
+
+- Lista vertical como hoje: globo parado, títulos lisos, telas inteiras e textos completos. Sem pin, 3D, giro, blur ou parallax.
+
+======================================================================
+7. ORDEM DE TRABALHO
+======================================================================
+
+1. Backup, leitura e build inicial.
+2. Mover e limpar o bloco de recursos.
+3. Passagem CRM -> globo.
+4. Títulos em 3D: faça primeiro "GAPCORE World", olhe as capturas e só depois aplique aos outros.
+5. Os seis passos e o encaixe.
+6. Celular, tablet, movimento reduzido e sem JS.
+7. Limpeza do que ficou sem uso, verificação e registro em docs\CAMADA_VISUAL.md, seção nova "5.5.4".
+
+======================================================================
+8. VERIFICAÇÃO
+======================================================================
+
+Execute o que o ambiente permitir e registre status, método e evidência. Nunca afirme um teste que não rodou. ABRA as capturas e olhe: tela vazia, corte reto, letra ilegível, texto sobre interface.
+
+ 1. npm run build sem erros novos.
+ 2. Passagem CRM -> globo: capturas a cada 0,2 tela, ida e volta, em 1920x1080, 1440x900 e 390x844, com folha de contato em docs\capturas-camada-visual\world-5.5.4\. Nenhuma tela só com fundo ou só com luz.
+ 3. Títulos em 3D: capturas a cada 0,05 tela de um título completo. As letras somem atrás do globo e passam na frente na ordem certa; nenhuma aparece duplicada, espelhada ou cortada quando para. Confira os acentos.
+ 4. Tempo em que cada título fica parado e legível (mínimo de 60% do passo).
+ 5. Encaixe do globo na tela real, de perto, em 1920, 1440 e 390: contornos coincidindo e nenhum corte reto visível.
+ 6. Os 6 passos em sincronia: devagar, rápido, para trás, por clique e por teclado. Selos e notas corretos em cada um.
+ 7. Ponto do mapa ao Kanban: partida e chegada nos lugares certos.
+ 8. Bloco de recursos no novo lugar, com todo o texto e os status.
+ 9. Âncoras #world, #platform e #solucoes, por menu e por entrada direta.
+10. Movimento reduzido, sem JS, ?nogl (globo 2D), 1024, 768, 390 e 360 px, e aparelho girado.
+11. Leitor de tela: cada título é lido uma vez, como frase inteira. Botões da Platform clicáveis durante a sobreposição.
+12. FPS e pior quadro na passagem, no título em anel e nos 6 passos. Pico do gl-budget <= 2, Lenis = 1, memória estável em 3 voltas, console limpo, JS inicial até 120 KB gzip.
+13. Regressões, com capturas: Hero -> Soluções, 4 serviços, 6 vídeos da Platform, Projetos, Processo e Contato.
+14. Rede: nenhuma chamada a Overpass, IBGE ou OpenFreeMap.
+
+======================================================================
+9. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. Como ficou a passagem do CRM para o globo.
+  2. Como os títulos em 3D foram feitos e em quais passos.
+  3. Os 6 passos e a causa real do corte reto do globo.
+  4. Para onde foi o bloco de recursos.
+  5. Como ficou no celular.
+  6. Verificação: executado, parcial e não executado.
+  7. Pendências.
+  8. Local do backup e das folhas de contato, e confirmação de que não houve commit.
+
+Pare aqui. Não inicie a Fase 6.

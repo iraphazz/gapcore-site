@@ -145,15 +145,23 @@
 }
 .solucoes-abertura .container .section-heading { margin-bottom: 0; }
 
-/* Com a transição: a abertura fica sobre o Hero fixo e entra pela linha do tempo. */
+/* Movimento reduzido: título e carrossel próximos, em fluxo normal. */
+.is-reduced .solucoes-abertura { padding-block: var(--s-9) var(--s-6); }
+
+/* Com a transição: a chamada fica sobre a última tela do Hero fixo e entra pela linha do tempo. Acima do meio da tela:
+   o carrossel já ocupa a parte de baixo enquanto ela é lida (engine/light/hero-transition.ts). */
 .has-hero-light .hero-pin { position: relative; }
 .has-hero-light .solucoes-abertura {
   position: absolute;
-  inset: 0;
+  inset: auto 0 0;
+  height: 100svh;
   display: grid;
-  align-items: center;
-  padding-block: var(--header-h) 0;
+  align-content: start;
+  padding-block: 25svh 0;
   background: none;
   visibility: hidden;
   opacity: 0;
+}
+@media (max-width: 1023px) {
+  .has-hero-light .solucoes-abertura { padding-block: 22svh 0; }
 }

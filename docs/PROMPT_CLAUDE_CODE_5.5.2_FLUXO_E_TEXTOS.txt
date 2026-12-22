@@ -1,0 +1,240 @@
+GAPCORE V2: AJUSTE 5.5.2, HERO + SOLUÇÕES COMO UMA CENA SÓ, E TEXTOS COM MOVIMENTO
+Prompt de execução autônoma para o Claude Code
+Diretório: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2\app
+
+======================================================================
+0. CONTEXTO E PEDIDO DO DONO
+======================================================================
+
+O Ajuste 5.5.1 (Soluções imersiva) está implementado e registrado em docs\CAMADA_VISUAL.md, seção 5.5.1.
+O carrossel em tela cheia e o texto entrando pela rolagem continuam. O que o dono pediu agora:
+
+  1. "Assim que sai do hero aparece escrito Soluções e depois o warp carrossel. Eu quero que pareça que tudo é junto, adicionando o efeito parallax scrolling. Quero que fique mais clean."
+  2. "Quero que a maior parte dos textos tenham efeito motion" (componente Text Blur In, do 21st.dev).
+  3. Corrigir os erros antes de seguir para a parte da Platform.
+
+Ordem de prioridade se algo conflitar: legibilidade > limpeza visual > continuidade > quantidade de efeito.
+
+Não redesenhe a Platform nem o World e não inicie a Fase 6. Nessas seções, só os textos listados na seção 4 mudam.
+
+======================================================================
+1. REGRAS DE EXECUÇÃO
+======================================================================
+
+- Autônomo: execute, teste e corrija sem pedir aprovações intermediárias.
+- Backup antes de alterar: app (sem node_modules, dist e .astro) em Gapcorev2\backup-pre-fluxo-e-textos\. Não sobrescreva backups existentes.
+- Sem commit, push ou publicação. Porta 4321, nunca 5500. Use "py", não "python".
+- Continuam valendo a seção 2 (regras do dono) e a seção 10 (honestidade nos testes) de ..\docs\PROMPT_CLAUDE_CODE_CAMADA_VISUAL.txt.
+- Não invente texto: todo o conteúdo continua vindo de src\content\*.ts.
+- Nenhuma dependência nova. O original pede o pacote "motion", mas o projeto já tem framer-motion 15, que é a mesma biblioteca. NÃO instale "motion".
+
+Arquivos que NÃO mudam:
+  - warp-carousel.ts e cards.ts;
+  - motor do Particle Agent (engine\particles\*);
+  - light-reveal.ts (motor da luz);
+  - platform-stage.ts, world-stage.ts e os globos.
+
+Exceção autorizada nesta tarefa, porque o pedido é sobre esta transição:
+  - em hero-transition.ts e no bloco HERO_LIGHT de presets.ts você pode ajustar TEMPOS, a saída da chamada "Soluções" e o destino da âncora #solucoes;
+  - o visual da luz do Hero (cores, forma, suavidade) fica igual;
+  - PLATFORM_LIGHT e WORLD_LIGHT não mudam.
+
+======================================================================
+2. O QUE ESTÁ ERRADO HOJE (visto nas capturas 1440x900 da 5.5.1 e no código)
+======================================================================
+
+A) TRÊS CENAS EM VEZ DE UMA (causa do "não parece junto")
+   - A luz do Hero termina e sobra uma tela escura só com "Soluções" (capturas 0-hero-pausa, 0-hero-fim e 1a-inicio).
+   - Só então começa um segundo pin, com o palco do carrossel ainda fora da tela (y = 100vh).
+   - Resultado: Hero, tela vazia com título, carrossel.
+
+B) O TÍTULO É TROCADO POR UMA CÓPIA, E A TROCA APARECE
+   - O h2 do Hero é substituído por uma cópia em .solucoes__titulo.
+   - A linha de apoio quebra em lugares diferentes: "...conforme a / necessidade..." no Hero e "...contratada / conforme a..." na cópia. O texto pula.
+
+C) FUNDO POLUÍDO NA ENTRADA (captura 1b-meio)
+   - Faixas diagonais do Campo de Luz com borda serrilhada, mais feixe, mais fios, mais nome gigante, tudo junto.
+   - O nome gigante e as faixas acabam num corte horizontal reto perto da base.
+
+D) TEXTO SOBRE TEXTO (captura 2-servico1)
+   - A lista à esquerda fica em cima do card vizinho espelhado: dá para ver "0", "Meta Ads" e "Serviço adicional" invertidos atrás dos itens.
+   - O nome gigante passa por trás do rodapé do card e do parágrafo.
+
+E) A MESMA INFORMAÇÃO QUATRO VEZES
+   - O nome do serviço aparece no card, no texto, no nome gigante e no índice.
+
+F) TELA PRETA ENTRE SOLUÇÕES E PLATFORM (captura 4-platform)
+   - O véu de saída vai até o preto total e a Platform também começa em preto.
+
+G) CONFERIR DE NOVO (já corrigidos na 5.5.1; esta tarefa mexe perto deles)
+   - Card central e texto sempre do mesmo serviço (fila de sincronia em solucoes.ts).
+   - "Soluções" termina formada e legível, sem virar "S o · u ç õ – s".
+
+======================================================================
+3. HERO + SOLUÇÕES: UMA CENA CONTÍNUA (desktop >= 1024 px, com movimento)
+======================================================================
+
+3.1 A ideia
+  Uma única tomada de câmera. A luz violeta sobe no Hero, o título "Soluções" se forma DENTRO dela e, ao mesmo tempo, o carrossel já vem subindo de dentro da mesma luz, mais perto da câmera. Ele passa NA FRENTE do título, cobre o título e cresce até ocupar a tela.
+  Nunca há uma tela só com o título.
+
+3.2 Como (caminho recomendado)
+  - Sobreponha os dois pins: a seção Soluções já usa margin-top: -100svh (.is-sobre). Aumente essa sobreposição para o pin de Soluções começar ANTES do fim do pin do Hero, quando o título começa a entrar.
+  - Durante a sobreposição, a seção é transparente e o Hero (luz e título) aparece por trás. O fundo --c-after da seção só fica opaco depois que a luz cobriu a tela. A cor é a mesma, então não há corte.
+  - Quando o Hero soltar o pin, o título já precisa estar totalmente coberto ou invisível. Ninguém pode ver o Hero rolando para cima por trás.
+  - Durante a sobreposição, a seção não pode bloquear cliques nos botões do Hero: pointer-events só no palco, e só quando ele estiver visível.
+  - Se a sobreposição de pins se mostrar instável, a alternativa é um único pin para Hero e Soluções com uma timeline só. Registre qual usou e por quê.
+
+3.3 UM título só
+  - Apague a cópia (.solucoes__titulo), o alignTitle e o CSS correspondente.
+  - O h2 #solucoes-title do Hero é o único. Ele fica ATRÁS do carrossel e se move devagar, porque está longe.
+  - A convergência de letras em "Soluções" continua e termina ANTES de o carrossel começar a cobrir a palavra. A linha de apoio também precisa ter tempo de ser lida.
+
+3.4 Parallax que se sente, com poucos elementos
+  Só quatro planos, com velocidades claramente diferentes:
+    1. Luz do Hero e halo violeta: quase parados.
+    2. Título "Soluções" e linha de apoio: sobem devagar.
+    3. Um único plano de luz suave (horizonte violeta) logo atrás do carrossel: velocidade média.
+    4. Palco do carrossel: o mais rápido, vem de baixo, cresce e ocupa a tela.
+  Referência técnica: ..\referencias\21st-dev\parallax-scrolling.txt e container-scroll-animation.txt.
+  Meta: o plano mais rápido percorre pelo menos 3 vezes a distância do plano do título. Meça e registre.
+  Mantenha a inclinação de entrada (rotateX) e a escala, mas sem parecer uma caixa solta: a borda de cima do palco se dissolve na luz com uma máscara em gradiente, que some quando ele chega à tela cheia.
+
+3.5 O que sai, para ficar clean
+  - Campo de Luz (LightField) em Soluções: remova desta seção. No lugar, um halo em CSS com o tom do serviço. O componente continua no projeto e no Contato.
+  - Feixe (.solucoes__feixe) e fios (.solucoes__fios): remova.
+  - Nome gigante: remova da seção inteira, junto com a convergência dele. O nome do serviço já está no card, no texto e no índice.
+  - Apague o código e o CSS que ficarem sem uso. Atualize os comentários dos arquivos.
+
+3.6 Carrossel em tela cheia (ato 2)
+  - Continuam: a rolagem pelos 4 serviços, o texto entrando por partes, o índice 01-04, o teclado e o aria-live.
+  - Texto limpo: a coluna da esquerda precisa de fundo realmente escuro atrás dela, para o card vizinho não aparecer atrás das letras. Use um gradiente da borda para dentro, sem retângulo e sem linha de corte visível. O card central não escurece.
+  - Mais respiro: espaço claro entre nome, linha curta, lista e condição comercial. Os 9 itens do CoreFlow precisam caber sem apertar a 1440x900 e 1024x768.
+  - As condições comerciais do Desenvolvimento Web e do Tráfego Pago continuam visíveis.
+
+3.7 Saída (ato 3)
+  - O carrossel recua e a luz baixa, mas sem preto prolongado: o trecho sem nada visível entre o fim de Soluções e a primeira luz ou texto da Platform deve ter no máximo 0,25 tela de rolagem.
+  - Resolva pelo lado de Soluções (duração do ato 3, véu e padding). Se o restante vier do começo da Platform, não mexa nela: meça e registre para a etapa da Platform.
+
+3.8 Âncora
+  - "Ver soluções", o item do menu e a entrada direta por /#solucoes devem parar num quadro bonito e completo: título legível com o carrossel já entrando. Nunca uma tela vazia, nem um título meio coberto.
+
+3.9 Celular e tablet (< 1024 px)
+  - A mesma ideia, sem pin novo: o palco do carrossel sobe por cima do título enquanto o Hero ainda está fixo, por sobreposição em fluxo normal. Sem tela vazia entre os dois.
+  - Título, índice e texto continuam legíveis e na ordem certa. A página não pode ficar mais larga que a tela.
+
+3.10 Movimento reduzido e sem JS
+  - Sem sobreposição, sem pin e sem parallax: Hero, título, carrossel, índice e texto em fluxo normal, com espaçamento curto entre título e carrossel.
+  - Sem JS: as quatro frentes em lista, como hoje.
+
+======================================================================
+4. TEXTOS COM MOVIMENTO (Text Blur In)
+======================================================================
+
+Original completo: ..\referencias\21st-dev\text-blur-in.txt
+
+4.1 O efeito
+  Cada palavra entra com opacity 0 -> 1 e blur 10px -> 0, em 0,8 s, com 0,04 s entre palavras. Preserve essa sensação.
+
+4.2 Como implementar
+  - Quase todos os textos do site são HTML do Astro, fora do React. Transformar cada um em ilha React carregaria React e framer-motion para mostrar parágrafo, e o texto dependeria do JavaScript para existir.
+  - Por isso, crie src\engine\motion\text-blur.ts com GSAP e SplitText (já usados no projeto), com os mesmos parâmetros do original, ativado por atributo no .astro: data-text-blur.
+  - Só crie a versão React (components\react\TextBlurIn.tsx, com framer-motion) se houver texto de verdade dentro de uma ilha. Não deixe componente sem uso no projeto.
+
+4.3 Correções em relação ao original
+  - O original anima ao carregar a página. Aqui o texto anima quando entra na tela, uma vez.
+  - Leitores de tela leem a frase inteira, nunca palavra por palavra.
+  - Links, <strong> e outros elementos internos não podem ser quebrados. Texto com link anima por bloco.
+  - Quebra por palavra; nunca por caractere em parágrafos. Em texto longo (mais de ~25 palavras), anime por linha.
+  - O tempo total de um bloco fica em até ~1,2 s: reduza o intervalo entre palavras quando houver muitas.
+  - Ao terminar, desfaça o SplitText e limpe filter e will-change.
+  - A quebra de linha não pode mudar durante nem depois da animação. Espere as fontes antes de dividir.
+  - O texto que já está na tela quando o JS inicia não pode piscar nem sumir.
+  - No celular, blur de no máximo 6px.
+
+4.4 Onde usar
+  | Seção     | Com Text Blur In                                         | Fica como está                                  |
+  |-----------|----------------------------------------------------------|-------------------------------------------------|
+  | Hero      | nada novo                                                | título (já tem entrada própria), texto, botões  |
+  | Soluções  | linha de apoio; nome, linha curta e condição do serviço  | "Soluções" (convergência); itens entram um a um |
+  | Platform  | eyebrow, título e linha de apoio; textos fora do palco   | passos do palco, selos, botões                  |
+  | World     | título e linha de apoio                                  | passos do palco, notas legais e atribuição OSM  |
+  | Projetos  | eyebrow, título, linha de apoio, textos das demonstrações| selos                                           |
+  | Processo  | eyebrow, nomes das etapas                                | título (convergência)                           |
+  | Contato   | eyebrow, título e texto                                  | botão                                           |
+  | Sobre     | já deixe o atributo pronto (a seção está desligada)      | -                                               |
+  | Rodapé    | nada                                                     | tudo                                            |
+
+  Regras de convivência:
+  - UM efeito por elemento. Onde entrar o data-text-blur, tire o data-reveal do mesmo elemento ou do pai que o anima junto. Hoje o SectionHeading inteiro tem data-reveal.
+  - Títulos com slot (selo "Beta") animam só o texto, e o selo entra junto no fim.
+  - Dentro de seções com pin (Soluções, Platform, World), quem comanda é a timeline da própria seção, não um segundo gatilho de "entrou na tela". Em Soluções, o blur das palavras segue a rolagem e volta quando se rola para trás.
+  - Se Platform ou World exigirem editar platform-stage.ts ou world-stage.ts para um texto, deixe esse texto como está e registre.
+
+4.5 Desempenho
+  - Desfoque é caro. No máximo ~40 palavras desfocando ao mesmo tempo na página.
+  - Em Soluções, com o carrossel WebGL rodando atrás, meça o FPS. Se houver quadros acima de 20 ms causados pelo blur, reduza o raio ou use só opacidade nesse ponto, e registre.
+
+4.6 Movimento reduzido
+  - Todos os textos aparecem prontos, sem blur e sem espera.
+
+======================================================================
+5. LICENÇAS E PENDÊNCIAS PEQUENAS
+======================================================================
+
+- Text Blur In: o material não informa autor nem licença. Registre assim em CAMADA_VISUAL.md e em creditos.astro. Não escreva "MIT".
+- Vidro do Contato, pendência resolvida: o arquivo LICENSE do repositório zanwei/glass-icon-reveal diz "MIT License" e "Copyright (c) 2026 Zanwei Guo". Complete public\licenses\LICENSE-glass-icon-reveal.txt, o aviso NOTICE.ts, creditos.astro e a tabela de licenças, e retire a pendência do titular.
+- npm audit: rode, liste os avisos com a gravidade e diga se afetam o site publicado ou só ferramentas de desenvolvimento. NÃO rode "npm audit fix".
+- Atualize creditos.astro se algum componente deixar de ser usado em Soluções. O que continua em uso em outra seção permanece creditado.
+
+======================================================================
+6. ORDEM DE TRABALHO
+======================================================================
+
+1. Backup, leitura dos arquivos envolvidos e build inicial (registre o estado).
+2. Limpeza de Soluções (3.5) e leitura do texto (3.6).
+3. Cena contínua Hero -> Soluções (3.2 a 3.4), saída (3.7) e âncora (3.8).
+4. Celular, tablet, movimento reduzido e sem JS.
+5. Text Blur In: módulo, depois Soluções, depois as outras seções.
+6. Licenças e pendências (seção 5).
+7. Verificação completa (seção 7) e registro em CAMADA_VISUAL.md, numa seção nova "5.5.2".
+
+======================================================================
+7. VERIFICAÇÃO
+======================================================================
+
+Execute o que o ambiente permitir e registre status, método e evidência. Nunca afirme um teste que não rodou.
+OLHE as capturas: abra cada uma e procure texto sobre texto, cortes retos, serrilhado e telas vazias. "Sem erro no console" não aprova o visual.
+
+ 1. npm run build sem erros novos.
+ 2. Continuidade: capturas a cada 0,2 tela de rolagem, do início da luz do Hero até o primeiro serviço, em 1920x1080, 1440x900 e 390x844.
+    Salve em docs\capturas-camada-visual\fluxo-5.5.2\ com uma folha de contato por tamanho.
+    Critério: do momento em que "Soluções" fica legível em diante, nenhuma captura mostra só o título em fundo liso; a partir daí o carrossel ocupa sempre pelo menos 15% da altura da tela.
+ 3. O mesmo percurso rolando para TRÁS, e com rolagem rápida: sem salto, sem título duplicado, sem Hero aparecendo por trás.
+ 4. Um único elemento visível com o texto "Soluções" como título. A linha de apoio não muda de quebra de linha em nenhum momento.
+ 5. Deslocamento medido de cada plano do parallax (px e proporção entre eles).
+ 6. Os 4 serviços a 1440x900, 1920x1080 e 1024x768: texto legível, sem card vizinho atrás das letras, card central e texto do mesmo serviço.
+ 7. Passagem para a Platform: extensão medida do trecho vazio.
+ 8. Âncora #solucoes pelo botão, pelo menu e por entrada direta: captura do ponto de parada.
+ 9. Textos: antes, durante e depois do blur em cada seção. Nenhum texto fica escondido, inclusive rolando rápido até o fim, voltando, recarregando no meio da página e redimensionando.
+10. Movimento reduzido, ?nogl, sem JS, 390 e 360 px (largura da página igual à da tela).
+11. Teclado e aria: botões do Hero clicáveis durante a sobreposição, índice por setas, frases inteiras para leitor de tela.
+12. Pico do gl-budget <= 2, Lenis = 1, console limpo, memória estável em 3 voltas.
+13. FPS e pior quadro na passagem Hero -> Soluções e nos 4 serviços. JS inicial antes e depois (meta: até 120 KB gzip).
+14. Regressões: Particle Agent, Platform, World, Processo e Contato.
+
+======================================================================
+8. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. O que mudou na passagem Hero -> Soluções e qual caminho técnico foi usado.
+  2. O que foi removido para ficar clean.
+  3. Situação de cada item da seção 2, de A a G.
+  4. Onde o Text Blur In entrou e onde não entrou, com o motivo.
+  5. Verificação: executado, parcial e não executado.
+  6. Resultado do npm audit e licenças.
+  7. Pendências, incluindo o que ficar para a etapa da Platform.
+  8. Local do backup, das folhas de contato, e confirmação de que não houve commit.
+
+Pare aqui. A próxima etapa é a Platform, em outro prompt.

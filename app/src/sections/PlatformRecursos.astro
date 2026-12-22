@@ -1,0 +1,39 @@
+---
+import '../styles/sections/platform-recursos.css';
+import Badge from '../components/Badge.astro';
+import { platform } from '../content/platform';
+
+const atuais = platform.modulos.filter((m) => m.status !== 'em-breve');
+const proximos = platform.modulos.filter((m) => m.status === 'em-breve');
+---
+
+<!-- Fechamento dos produtos (Ajuste 5.5.4): recursos, módulos e segurança da Platform, depois do World. O título da
+     Platform entra só como rótulo: o h2 e a âncora #platform continuam na cena dela. -->
+<section class="recursos" aria-labelledby="recursos-rotulo">
+  <div class="container">
+    <p class="recursos__rotulo" id="recursos-rotulo" data-text-blur>{platform.titulo}</p>
+
+    <div class="recursos__lista">
+      {
+        platform.recursos.map((r) => (
+          <div class="recursos__item">
+            <h3 data-text-blur>{r.titulo}</h3>
+            <p data-text-blur>{r.texto}</p>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="recursos__pe">
+      <div>
+        <p class="recursos__sub" data-text-blur>Módulos</p>
+        <ul role="list" data-reveal>{atuais.map((m) => <li>{m.nome} <Badge status={m.status} /></li>)}</ul>
+      </div>
+      <div>
+        <p class="recursos__sub" data-text-blur>Próximos módulos</p>
+        <ul role="list" data-reveal>{proximos.map((m) => <li>{m.nome} <Badge status={m.status} /></li>)}</ul>
+      </div>
+      <p class="recursos__seguranca" data-text-blur><strong>Segurança.</strong> {platform.seguranca}</p>
+    </div>
+  </div>
+</section>

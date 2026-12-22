@@ -13,7 +13,8 @@ export const platform = {
   lead: 'O produto da GAPCORE para gestão comercial: CRM, equipe e módulos por papel, desenvolvido por nós.',
   /**
    * Os passos do palco da Platform. Capturas reais do frontend da Platform rodando localmente
-   * (tools/platform), com dados ilustrativos (Decisão 2 = b). `camera`: centro do foco (0–1) e aproximação.
+   * (tools/platform), com dados ilustrativos (Decisão 2 = b). O `id` é também o nome do vídeo do tema
+   * (public/media/platform/videos); `imagem` é a captura parada (sem JS e movimento reduzido).
    */
   telas: [
     {
@@ -22,16 +23,13 @@ export const platform = {
       texto: 'Os números da operação vêm direto da API, e cada pessoa vê os módulos liberados para o seu papel.',
       imagem: 'home',
       alt: 'Painel inicial da GAPCORE Platform no tema escuro, com pipeline aberto, conversão, módulos, meta da equipe e agenda do dia',
-      camera: { x: 0.36, y: 0.42, scale: 1.45 },
     },
     {
       id: 'negociacoes',
       titulo: 'Negociações em Kanban',
       texto: 'Arraste negociações entre etapas, com várias pipelines e etapas configuráveis. Ganhe, perca ou reabra.',
       imagem: 'crm-negociacoes',
-      video: 'kanban',
       alt: 'Quadro Kanban de negociações do CRM, com um card sendo arrastado de "Contato feito" para "Proposta enviada"',
-      camera: { x: 0.56, y: 0.56, scale: 1.12 },
     },
     {
       id: 'empresas',
@@ -39,7 +37,6 @@ export const platform = {
       texto: 'Contatos e empresas ligados às negociações. O perfil da empresa pode ser preenchido automaticamente pela Receita Federal a partir do CNPJ.',
       imagem: 'crm-empresas',
       alt: 'Lista de empresas do CRM com cidade, telefone e negociações em andamento',
-      camera: { x: 0.42, y: 0.5, scale: 1.3 },
     },
     {
       id: 'relatorios',
@@ -47,7 +44,6 @@ export const platform = {
       texto: 'Vendido, conversão, ticket médio e tempo até vender, com a meta da equipe e de cada vendedor.',
       imagem: 'crm-relatorios',
       alt: 'Relatórios do CRM com indicadores de vendas e o quadro de meta e realizado por vendedor',
-      camera: { x: 0.5, y: 0.44, scale: 1.35 },
     },
     {
       id: 'integracoes',
@@ -55,7 +51,6 @@ export const platform = {
       texto: 'WhatsApp por QR code, pela API oficial da Meta ou por API própria. Leads por link ou formulário, avisos para outros sistemas e importação por CSV ou planilha.',
       imagem: 'crm-integracoes',
       alt: 'Central de integrações do CRM com WhatsApp, formulário do site, planilha, aviso para outro sistema e Receita Federal',
-      camera: { x: 0.4, y: 0.44, scale: 1.35 },
     },
     {
       id: 'ia',
@@ -63,7 +58,6 @@ export const platform = {
       texto: 'IA que resume conversas e sugere respostas e atualizações. Você decide o que aplicar. Fica desligada até um administrador ativar.',
       imagem: 'crm-ia-respostas',
       alt: 'Conversa de WhatsApp no CRM com o Assistente GapCore sugerindo três respostas para o vendedor editar',
-      camera: { x: 0.7, y: 0.7, scale: 1.6 },
     },
   ],
   /** Aviso obrigatório em toda demonstração (regra 8 e Decisão 2). */

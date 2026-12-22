@@ -17,7 +17,7 @@ export interface Servico {
   estadoFigura: EstadoFigura;
   /** Variável CSS do acento da frente. */
   acento: string;
-  /** Tom do Campo de Luz da seção (Fase 5.5): só variações do violeta da marca, nunca cores novas. */
+  /** Tom do halo da seção: só variações do violeta da marca, nunca cores novas. */
   tom: string;
   /** Link para uma experiência própria da frente (CoreMedia: a experiência cinematográfica, decisão 1 = a). */
   experiencia?: { texto: string; href: string };

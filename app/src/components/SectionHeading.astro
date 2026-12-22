@@ -5,17 +5,23 @@ interface Props {
   title: string;
   lead?: string;
   align?: 'start' | 'center';
-  /** false quando outra animação cuida da entrada (ex.: a abertura de Soluções na transição do Hero). */
-  reveal?: boolean;
+  /**
+   * Text Blur In (engine/motion/text-blur.ts): "" por tempo, ao entrar na tela; "entrada" pela rolagem, antes do pin da
+   * seção; "cena" quando a timeline da própria seção comanda.
+   */
+  blur?: '' | 'entrada' | 'cena';
+  /** Partes com o efeito. Um título com outra animação (convergência) fica de fora. */
+  blurIn?: readonly ('eyebrow' | 'title' | 'lead')[];
 }
 
-const { id, eyebrow, title, lead, align = 'start', reveal = true } = Astro.props;
+const { id, eyebrow, title, lead, align = 'start', blur = '', blurIn = ['eyebrow', 'title', 'lead'] } = Astro.props;
+const tb = (parte: 'eyebrow' | 'title' | 'lead') => (blurIn.includes(parte) ? blur : undefined);
 ---
 
-<header class:list={['section-heading', `section-heading--${align}`]} data-reveal={reveal ? '' : undefined}>
-  {eyebrow && <p class="section-heading__eyebrow">{eyebrow}</p>}
-  <h2 id={id} class="section-heading__title">{title}<slot name="after-title" /></h2>
-  {lead && <p class="section-heading__lead">{lead}</p>}
+<header class:list={['section-heading', `section-heading--${align}`]}>
+  {eyebrow && <p class="section-heading__eyebrow" data-text-blur={tb('eyebrow')}>{eyebrow}</p>}
+  <h2 id={id} class="section-heading__title" data-text-blur={tb('title')}>{title}<slot name="after-title" /></h2>
+  {lead && <p class="section-heading__lead" data-text-blur={tb('lead')}>{lead}</p>}
 </header>
 
 <style>

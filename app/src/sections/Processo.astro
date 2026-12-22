@@ -8,14 +8,14 @@ import { processo } from '../content/site';
 <section class="section processo" id="processo" aria-labelledby="processo-title" data-processo>
   <canvas class="processo__light" aria-hidden="true" data-light-canvas></canvas>
   <div class="container">
-    <SectionHeading id="processo-title" eyebrow="Processo" title={processo.titulo} />
+    <SectionHeading id="processo-title" eyebrow="Processo" title={processo.titulo} blurIn={['eyebrow']} />
     <!-- Fase 6: linha com MotionPath acompanhando a rolagem; frases por etapa após a Decisão 4 -->
     <ol class="processo__etapas" role="list">
       {
         processo.etapas.map((etapa, i) => (
-          <li class="processo__etapa" data-reveal>
+          <li class="processo__etapa">
             <span class="processo__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            <h3>{etapa}</h3>
+            <h3 data-text-blur>{etapa}</h3>
           </li>
         ))
       }

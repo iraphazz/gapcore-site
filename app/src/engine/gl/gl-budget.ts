@@ -39,8 +39,6 @@ export interface SceneHandle {
   setRunning(on: boolean): void;
   /** A cena está no momento principal da seção: as outras ativas com duck() reduzem a intensidade. */
   setBusy(on: boolean): void;
-  /** Cena nova coberta de propósito (ex.: o Campo de Luz atrás do carrossel em tela cheia): pausa sem fallback. */
-  setSuppressed(on: boolean): void;
   readonly state: SceneState;
   unregister(): void;
 }
@@ -51,7 +49,6 @@ interface Entry {
   spec: SceneSpec;
   near: boolean;
   running: boolean;
-  suppressed: boolean;
   busy: boolean;
   state: SceneState;
   ducked: boolean;
@@ -122,7 +119,7 @@ function evaluate(): void {
       setState(e, 'fallback');
       continue;
     }
-    const wants = e.near && !hidden && !e.suppressed;
+    const wants = e.near && !hidden;
     const fits = !heavy || used < MAX_HEAVY;
     if (wants && fits) {
       if (heavy) used++;
@@ -192,7 +189,7 @@ export function registerScene(spec: SceneSpec): SceneHandle {
   listen();
   const prev = entries.get(spec.id);
   if (prev) unregisterEntry(prev);
-  const entry: Entry = { spec, near: false, running: false, suppressed: false, busy: false, state: 'pausada', ducked: false, fallbackOn: false };
+  const entry: Entry = { spec, near: false, running: false, busy: false, state: 'pausada', ducked: false, fallbackOn: false };
   spec.el.dataset.gl = 'pausada';
   entries.set(spec.id, entry);
   observer().observe(spec.el);
@@ -206,11 +203,6 @@ export function registerScene(spec: SceneSpec): SceneHandle {
     setBusy(on) {
       if (entry.busy === on) return;
       entry.busy = on;
-      schedule();
-    },
-    setSuppressed(on) {
-      if (entry.suppressed === on) return;
-      entry.suppressed = on;
       schedule();
     },
     get state() {

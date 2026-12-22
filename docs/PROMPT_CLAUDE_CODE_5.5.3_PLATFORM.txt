@@ -1,0 +1,198 @@
+GAPCORE V2: AJUSTE 5.5.3, PLATFORM COM VÍDEOS RODANDO + CARROSSEL NO CELULAR
+Prompt de execução autônoma para o Claude Code
+Diretório: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2\app
+
+======================================================================
+0. CONTEXTO E PEDIDO DO DONO
+======================================================================
+
+O Ajuste 5.5.2 foi APROVADO pelo dono. A passagem Hero -> Soluções, o carrossel em tela cheia no desktop e os textos com Text Blur In ficam como estão.
+
+Pedido para a Platform:
+  1. A entrada da Platform com a mesma transição em parallax, sem tela vazia.
+  2. "Ao invés do vídeo ir passando com o scroll, ele fica rodando, e com o scroll ficam apenas passando as informações."
+
+Como está hoje:
+  - A seção usa capturas paradas com zoom guiado pela rolagem (câmera por passo). Só o Kanban tem vídeo, de 3,6 s, que toca uma vez.
+  - Ao entrar, há uma tela preta depois do título, até a luz subir.
+  - A tela do produto divide a largura com um menu de 6 passos em caixas.
+
+Como deve ficar:
+  - Cada um dos 6 temas tem um vídeo curto e real, que RODA SOZINHO, em repetição.
+  - A rolagem passa as INFORMAÇÕES. Quando o tema muda, o vídeo daquele tema assume. Assim o texto e a tela falam sempre da mesma coisa.
+  - Dentro de um tema, rolar não avança, não rebobina e não dá zoom no vídeo.
+
+======================================================================
+1. REGRAS DE EXECUÇÃO
+======================================================================
+
+- Autônomo: execute, teste e corrija sem pedir aprovações intermediárias.
+- Backup antes de alterar: app (sem node_modules, dist e .astro) em Gapcorev2\backup-pre-platform-video\. Não sobrescreva backups existentes.
+- Sem commit, push ou publicação. Porta 4321, nunca 5500. Use "py", não "python".
+- Continuam valendo a seção 2 (regras do dono) e a seção 10 (honestidade nos testes) de ..\docs\PROMPT_CLAUDE_CODE_CAMADA_VISUAL.txt.
+- Nenhuma dependência nova. Nenhuma geração de imagem ou vídeo por IA.
+- Todo texto vem de src\content\platform.ts, como está. Não escreva frases novas de venda. Rótulos de botão (pausar, reproduzir) podem ser criados.
+
+Liberados nesta tarefa:
+  - platform-stage.ts, Platform.astro, platform.css, PLATFORM_LIGHT em presets.ts e o uso do PerspectiveStage;
+  - em solucoes.ts e solucoes.css: SÓ a saída (ato 3), para emendar com a Platform, e a composição abaixo de 1024 px;
+  - tools\platform\* (gravação, API de demonstração e conversão).
+
+Não mudam:
+  - warp-carousel.ts, cards.ts, motor do Particle Agent, light-reveal.ts;
+  - a passagem Hero -> Soluções;
+  - World, Projetos, Processo e Contato;
+  - o código do frontend em Gapcorev2\platform-local\ (só rodar, nunca editar);
+  - a experiência CoreMedia e os vídeos originais dela.
+
+======================================================================
+2. OS SEIS VÍDEOS
+======================================================================
+
+2.1 Origem
+  Grave o frontend REAL da Platform rodando localmente, com a API de demonstração, como em tools\platform\README.md. É a mesma técnica do vídeo do Kanban (capture.py, função drag). Nada de recriar a interface nem de animar captura parada para parecer uso.
+
+2.2 Roteiro
+  | Tema          | O que o vídeo mostra                                                    |
+  |---------------|-------------------------------------------------------------------------|
+  | dashboard     | painel inicial com o cursor passando pelos números e pelos módulos      |
+  | negociacoes   | card arrastado de uma etapa para outra (refazer mais calmo, sem pressa) |
+  | empresas      | busca por uma empresa e abertura do perfil dela                         |
+  | relatorios    | indicadores e quadro de metas, com uma rolagem suave da tela            |
+  | integracoes   | central de integrações, passando pelas opções                           |
+  | ia            | conversa aberta, "Sugerir resposta" e as sugestões aparecendo           |
+
+  - Mostre só o que o produto faz de verdade. Se uma ação não existir no frontend, troque por outra real do mesmo tema e registre.
+  - Se faltar rota na API de demonstração, acrescente com dados fictícios no mesmo padrão. Nenhum dado de pessoa ou empresa real. Nenhuma chamada à internet: a consulta à Receita Federal não é executada.
+  - Não mostre QR code que funcione, nem chave, token ou senha.
+
+2.3 Formato
+  - Duração de 6 a 10 s, sem som, movimento de cursor suave e legível.
+  - Repetição sem tranco: o fim emenda com o começo. Quando o estado final for diferente do inicial, embuta uma fusão curta (~0,5 s) no próprio arquivo.
+  - Desktop com 1920 px de largura e versão menor para celular (~960 px).
+  - WebM (VP9 ou AV1) e MP4 H.264 de reserva, com faststart. Um poster por vídeo, igual ao primeiro quadro.
+  - Meta de peso: até ~1,2 MB por vídeo em WebM e ~2 MB em MP4 no desktop. O texto da interface precisa continuar nítido; se a meta prejudicar a leitura, passe um pouco dela e registre.
+  - Grave os dois temas (escuro e claro), porque o botão "Tema claro" continua. Só o tema em uso é baixado.
+
+======================================================================
+3. COMPORTAMENTO DOS VÍDEOS
+======================================================================
+
+- Rodam sozinhos: muted, playsinline, loop. Só UM toca por vez: o do tema ativo.
+- Carregamento por proximidade: ao chegar perto da seção, baixe o primeiro; ao entrar num tema, prepare o seguinte. Nunca os seis de uma vez.
+- Troca de tema: fusão curta entre o vídeo que sai e o que entra. O novo só aparece quando já tem um quadro pronto; antes disso vale o poster. Nunca um quadro preto.
+- Ao sair da tela, com a aba oculta ou fora do tema: pausa.
+- Ao voltar a um tema, o vídeo recomeça do início.
+- Botão discreto de pausar e reproduzir na barra da moldura, ao lado do botão de tema. É obrigatório para acessibilidade, porque o vídeo se repete sem parar. A escolha vale para todos os temas.
+- Se o navegador impedir a reprodução automática (economia de energia no iPhone, por exemplo), fica o poster com o botão de reproduzir.
+- Com economia de dados ativa ou movimento reduzido: só imagens paradas, sem baixar vídeo.
+
+======================================================================
+4. COMPOSIÇÃO NO DESKTOP (>= 1024 px, com movimento)
+======================================================================
+
+4.1 Entrada: Soluções -> Platform como uma cena só
+  - Use a mesma técnica aprovada na 5.5.2: dois pins sobrepostos.
+  - Enquanto o carrossel recua e escurece, a luz violeta da Platform já sobe, "GAPCORE Platform" aparece dentro dela e a tela do produto vem de baixo, mais perto da câmera e mais rápida. A tela passa na frente do título e o cobre.
+  - Planos: halo quase parado, título devagar, horizonte de luz em velocidade média, tela do produto mais rápida. O plano da tela percorre pelo menos 3 vezes a distância do título. Meça e registre.
+  - A tela entra inclinada (PerspectiveStage, rotateX 20 -> 0) e endireita.
+  - Nada de preto: o fundo continua na cor final de Soluções (--c-after). A luz aceita beforeColor como opção em PLATFORM_LIGHT; use a mesma cor, em vez do preto puro.
+  - Um título só (h2 #platform-title), sem cópia. Ele e a linha de apoio precisam ter tempo de ser lidos antes de serem cobertos.
+  - A âncora #platform (menu e link do CoreFlow) para num quadro completo: título legível e tela já entrando.
+
+4.2 A cena
+  - Fundo em tela cheia, contínuo. Saem o menu em caixas, o marcador e a câmera guiada pela rolagem.
+  - A tela do produto é a protagonista: pelo menos 68% da largura a 1440 px, inteira, sem cortar a interface. Ela chega centralizada e desliza para a direita quando o primeiro texto entra.
+  - O texto do tema fica à esquerda, solto, sem caixa e sem cobrir a interface: número, título e descrição.
+  - Em 1024 px, se a coluna ficar estreita demais para ler, use a composição da seção 5. Decida olhando as capturas.
+
+4.3 As informações passando pela rolagem
+  - Cerca de 0,9 tela de rolagem por tema. Ajuste pela leitura e registre.
+  - O título e a descrição entram com Text Blur In, guiados pela rolagem (blurInTimeline, como em Soluções), e saem subindo antes de os próximos entrarem.
+  - Parallax leve entre número, título e descrição. A tela pode ter uma deriva quase imperceptível, sem zoom.
+  - Índice 01 a 06 discreto, no mesmo estilo do de Soluções: progresso, clique, setas, Home, End, aria-current e aviso por aria-live.
+  - O tema do texto, o vídeo e o índice precisam bater SEMPRE, inclusive com rolagem rápida, para trás e por clique.
+
+4.4 Saída
+  - A tela recua e a luz baixa até a parte de baixo da seção (recursos, módulos, segurança), sem trecho vazio maior que 0,25 tela.
+  - O início do World não muda aqui. Se houver vazio que venha dele, meça e registre.
+
+4.5 O que permanece visível
+  - Selo "Dados ilustrativos" sempre à vista sobre a tela, a nota das capturas, o botão de tema e os status dos módulos (Disponível, Beta, Em breve).
+
+======================================================================
+5. PLATFORM NO CELULAR E TABLET (< 1024 px)
+======================================================================
+
+- Sem pin longo. A tela do produto fica presa no alto com position: sticky, e os 6 textos passam embaixo, em rolagem normal.
+- Largura total, com enquadramento próprio por tema para a parte importante ser legível: a tela inteira reduzida a 390 px não dá para ler. O enquadramento é fixo em cada tema.
+- A passagem de Soluções para a Platform segue a mesma ideia, em fluxo normal, sem tela vazia.
+- A página não pode ficar mais larga que a tela, inclusive ao girar o aparelho.
+
+======================================================================
+6. CARROSSEL DE SOLUÇÕES NO CELULAR
+======================================================================
+
+Problema (folha-390x844-ida.jpg da 5.5.2): os cards ficam com cerca de 140 px de largura, o texto deles não dá para ler e sobra muito vazio em cima e embaixo.
+
+Causa: o motor calcula o tamanho por min(largura / 720, altura / 440). Em tela estreita, a largura manda, e aumentar a altura só cria vazio.
+
+Correção, sem editar o motor:
+  - Dê ao palco uma largura maior que a tela, centralizada e com o excesso cortado (por exemplo, ~200vw em 390 px), para o card central ocupar de 68% a 76% da largura visível, com os vizinhos aparecendo nas bordas.
+  - Ajuste a altura do palco ao novo tamanho, para tirar o vazio.
+  - Arrastar com o dedo continua funcionando, e a rolagem vertical da página não pode ficar presa.
+  - Confira a nitidez do canvas e o custo de GPU. Em tablet, calcule a largura pelo mesmo critério.
+
+======================================================================
+7. MOVIMENTO REDUZIDO E SEM JAVASCRIPT
+======================================================================
+
+- Como hoje: lista vertical, cada tema com seu texto e a captura parada, em fluxo normal. Sem pin, sem vídeo, sem blur e sem parallax.
+
+======================================================================
+8. ORDEM DE TRABALHO
+======================================================================
+
+1. Backup, leitura e build inicial.
+2. Gravação dos 6 vídeos: grave um, confira nitidez e repetição, e só então os outros. Feche os servidores de gravação no fim, encerrando só os processos que você abriu.
+3. Cena da Platform no desktop: vídeos, textos e índice.
+4. Passagem Soluções -> Platform.
+5. Platform no celular e carrossel no celular.
+6. Movimento reduzido, sem JS, economia de dados e reprodução bloqueada.
+7. Limpeza do código e dos arquivos sem uso (por exemplo, o kanban antigo, se substituído) e atualização de tools\platform\README.md.
+8. Verificação e registro em docs\CAMADA_VISUAL.md, seção nova "5.5.3".
+
+======================================================================
+9. VERIFICAÇÃO
+======================================================================
+
+Execute o que o ambiente permitir e registre status, método e evidência. Nunca afirme um teste que não rodou. ABRA as capturas e olhe: texto sobre texto, telas vazias, cortes e quadros pretos.
+
+ 1. npm run build sem erros novos.
+ 2. Vídeos: olhe quadros do começo, do meio e do fim de cada um e a emenda da repetição, nos dois temas. Texto da interface legível.
+ 3. O vídeo roda com a rolagem parada (currentTime avança e recomeça) e NÃO é controlado por ela (rolar dentro do tema não muda o tempo nem o zoom).
+ 4. Texto, vídeo e índice do mesmo tema em todos os passos: devagar, rápido, para trás, por clique e por teclado.
+ 5. Passagem Soluções -> Platform: capturas a cada 0,2 tela, ida e volta, em 1920x1080, 1440x900 e 390x844, com folha de contato em docs\capturas-camada-visual\platform-5.5.3\. Nenhuma tela só com fundo e nenhuma só com o título por mais de 0,25 tela.
+ 6. Nunca mais de um vídeo tocando. Pausa fora da tela e com a aba oculta. Botão de pausar funciona por mouse e teclado.
+ 7. Rede: o que é baixado ao abrir a página (nenhum vídeo), ao chegar na Platform e ao percorrer os 6 temas. Registre os pesos.
+ 8. Rede lenta simulada: aparece o poster, nunca um quadro preto.
+ 9. Tema claro e escuro, com troca no meio de um tema.
+10. Carrossel no celular em 390, 360 e 768: largura medida do card central, texto legível, arraste funcionando, rolagem vertical livre.
+11. Movimento reduzido, sem JS, economia de dados, 1024 e 360 px. Largura da página igual à da tela.
+12. FPS e pior quadro na passagem e nos 6 temas. Pico do gl-budget <= 2, Lenis = 1, memória estável em 3 voltas, console limpo, JS inicial até 120 KB gzip.
+13. Regressões: Hero -> Soluções (idêntica à aprovada), 4 serviços, World, Processo e Contato.
+
+======================================================================
+10. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. Os 6 vídeos: o que cada um mostra, duração e peso.
+  2. Como ficou a passagem Soluções -> Platform e a cena no desktop.
+  3. Como ficou no celular: Platform e carrossel, com a largura do card antes e depois.
+  4. O que foi removido.
+  5. Verificação: executado, parcial e não executado.
+  6. Pendências, incluindo o que ficar para a etapa do World.
+  7. Local do backup e das folhas de contato, e confirmação de que não houve commit.
+
+Pare aqui. A próxima etapa é o World, em outro prompt.

@@ -1,60 +1,25 @@
 ---
 import '../styles/sections/solucoes.css';
-import LightField from '../components/react/LightField';
 import { servicos, solucoes } from '../content/servicos';
-
-const fios = [
-  'M-40 520 C 280 380, 520 640, 820 470 S 1300 300, 1500 420',
-  'M-40 600 C 240 500, 600 720, 900 560 S 1280 420, 1500 520',
-  'M-40 690 C 320 600, 560 790, 860 660 S 1320 540, 1500 640',
-];
 ---
 
 <!--
-  Soluções imersiva (Ajuste 5.5.1). Uma sequência presa na tela (desktop ≥ 1024 px com movimento), em três atos,
-  guiada pela rolagem (engine/warp/solucoes.ts, initSolucoesStage):
-   1. Entrada: o palco do carrossel sobe em perspectiva (técnica do Container Scroll Animation: perspective 1000,
-      rotateX 20° → 0, escala 1,05 → 1) e continua crescendo até a tela inteira; camadas de profundidade
-      ([data-depth], engine/motion/parallax-layers.ts) em velocidades bem diferentes.
+  Soluções imersiva (Ajustes 5.5.1 e 5.5.2). O título "Soluções" é o h2 #solucoes-title, no fim da transição do Hero
+  (sections/Hero.astro): não há cópia aqui. Desktop ≥ 1024 px com movimento: uma sequência presa em três atos, guiada
+  pela rolagem (engine/warp/solucoes.ts, initSolucoesStage):
+   1. Entrada: começa com o Hero ainda fixo atrás. A seção é transparente; o palco do carrossel sobe de dentro da luz em
+      perspectiva (técnica do Container Scroll Animation), passa na frente do título e cresce até a tela inteira. Quatro
+      planos em velocidades diferentes (técnica do Parallax Scrolling): luz e halo, título, horizonte, palco.
    2. Carrossel em tela cheia; a rolagem percorre as 4 frentes e o texto de cada uma entra parte por parte.
-   3. Saída: o carrossel recua e escurece; o pin solta para a Platform.
-  O título visível no começo do ato 1 é a continuação visual da chamada do Hero (h2 #solucoes-title, no fim da
-  transição de luz); aqui ele é decorativo (aria-hidden) e a seção continua rotulada pelo h2 do Hero.
-  Celular/tablet: composição empilhada, sem pin. Movimento reduzido: tudo parado e legível. Sem JS: lista das frentes.
+   3. Saída: o carrossel recua e a luz baixa; o pin solta para a Platform.
+  Celular/tablet: empilhado, sem pin próprio; o palco sobe por cima do título em fluxo normal. Movimento reduzido: tudo
+  parado e legível. Sem JS: lista das frentes.
 -->
 <section class="section solucoes" aria-labelledby="solucoes-title" data-solucoes style={`--acento: ${servicos[0]!.acento}; --tom: ${servicos[0]!.tom}`}>
   <div class="solucoes__pin" data-solucoes-pin>
-    <!-- Camadas do ato 1 (decorativas). display: contents — cada camada se posiciona no pin. -->
-    <div class="solucoes__cena" data-depth-layers aria-hidden="true">
-      <div class="solucoes__camada solucoes__fundo" data-depth="0.05">
-        <LightField client:visible id="solucoes-campo" channel="solucoes" tint={servicos[0]!.tom} intensity={0.5} speed={0.5} priority={10} />
-        <div class="solucoes__halo"></div>
-      </div>
-      <div class="solucoes__camada solucoes__plano" data-depth="0.35"></div>
-      <div class="solucoes__camada solucoes__feixe" data-depth="0.55"></div>
-      <div class="solucoes__camada solucoes__fios" data-depth="0.8">
-        <svg viewBox="0 0 1440 900" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="solucoes-fio" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stop-color="#7b2cbf" stop-opacity="0" />
-              <stop offset="0.45" stop-color="#b880ff" stop-opacity="0.9" />
-              <stop offset="1" stop-color="#e9dcff" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          {fios.map((d) => <path d={d} />)}
-        </svg>
-      </div>
-      <div class="solucoes__camada solucoes__camada--gigante" data-depth="0.25">
-        <p class="solucoes__gigante" data-nome-gigante style={`--len: ${servicos[0]!.nome.length}`}>{servicos[0]!.nome}</p>
-      </div>
-      <div class="solucoes__camada solucoes__titulo" data-depth="1" data-solucoes-titulo>
-        <div class="container solucoes__titulo-box" data-solucoes-titulo-box>
-          <p class="solucoes__titulo-eyebrow">Serviços</p>
-          <p class="solucoes__titulo-h" data-solucoes-titulo-h>{solucoes.titulo}</p>
-          <p class="solucoes__titulo-lead">{solucoes.lead}</p>
-        </div>
-      </div>
-    </div>
+    <!-- Luz da entrada (decorativa): halo no tom da frente, quase parado, e o horizonte violeta atrás do palco. -->
+    <div class="solucoes__halo" aria-hidden="true" data-solucoes-halo></div>
+    <div class="solucoes__horizonte" aria-hidden="true" data-solucoes-horizonte></div>
 
     <!-- Palco do Warp Carousel: no desktop ocupa a tela inteira (o carrossel é o ambiente). -->
     <div class="solucoes__palco" data-solucoes-palco>

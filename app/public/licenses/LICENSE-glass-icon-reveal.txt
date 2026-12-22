@@ -4,12 +4,12 @@ https://github.com/zanwei/glass-icon-reveal
 O material de origem (componente "Liquid Glass Logo Reveal", 21st.dev) declara:
 "Shader and spring timeline ported from zanwei/glass-icon-reveal (MIT)".
 
-Licença: MIT, conforme declarada no material de origem.
-O titular e o ano do copyright do projeto de origem NÃO constam no material recebido
-(pendente: conferir no repositório acima e completar esta linha).
+Licença: MIT, conforme o arquivo LICENSE do repositório zanwei/glass-icon-reveal.
 Licença do invólucro publicado no 21st.dev: não informada no material de origem.
 
 MIT License
+
+Copyright (c) 2026 Zanwei Guo
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -25,15 +25,16 @@ Não instalados (proibidos pelo prompt): Tailwind, shadcn, clsx, tailwind-merge,
 | Warp Carousel (preservado) | Louis Studios | MIT | ok |
 | Scroll Gradient Reveal (preservado) | Cycloto | MIT | ok |
 | Particle Agent (preservado) | Ahmed Raza (@movin) | MIT | ok |
-| Revelação da Marca em Vidro (`engine/gl/glass-reveal/`) | "Liquid Glass Logo Reveal" (21st.dev); shader e timeline de zanwei/glass-icon-reveal | MIT declarada para o shader/timeline; **titular e ano do copyright não constam no material** | **pendente**: conferir o repositório zanwei/glass-icon-reveal; invólucro 21st.dev sem licença |
+| Revelação da Marca em Vidro (`engine/gl/glass-reveal/`) | "Liquid Glass Logo Reveal" (21st.dev); shader e timeline de zanwei/glass-icon-reveal | MIT, Copyright (c) 2026 Zanwei Guo (arquivo LICENSE do repositório); invólucro 21st.dev sem licença informada | ok (shader/timeline); invólucro **pendente** |
 | Campo de Luz (`light-field-shader.ts`) | "Shader Animation" (21st.dev) | não informada; autor não informado | **pendente** |
 | Palco em Perspectiva (`PerspectiveStage.tsx`) | "Container Scroll Animation" (21st.dev); origem provável ui.aceternity.com, **não confirmada** | não informada | **pendente** |
 | Camadas de Profundidade (`parallax-layers.ts`) | "Parallax Scrolling" (21st.dev), credita "Resource by Osmo" (osmo.supply) | não informada | **pendente**; sem imagens da Osmo |
 | Convergência Tipográfica (`ConvergeText.tsx`, `converge-text.ts`) | "Text Scroll" / Skiper31 (21st.dev) | não informada | **pendente** |
+| Text Blur In (`engine/motion/text-blur.ts`, Ajuste 5.5.2) | "Text Blur In" (21st.dev) | autor e licença não informados | **pendente** |
 
 Aviso MIT do vidro preservado em comentário `/*! … */` (`engine/gl/glass-reveal/NOTICE.ts`, importado por
 `renderer.ts`, `sdf.ts`, `timeline.ts`; o build mantém comentários legais — conferido em `dist/_astro`).
-Texto completo em `public/licenses/LICENSE-glass-icon-reveal.txt`, com a pendência do titular escrita no arquivo.
+Texto completo em `public/licenses/LICENSE-glass-icon-reveal.txt`, com o titular (Zanwei Guo, 2026) desde o Ajuste 5.5.2.
 Nenhuma licença foi presumida.
 
 ## 3. Decisões (com motivo)
@@ -157,7 +158,7 @@ substitui a medição em aparelho real.
 ## 7. Pendências
 
 - Licenças não declaradas: Shader Animation (Campo de Luz), Container Scroll (Palco em Perspectiva), Parallax /
-  Osmo (Camadas), Text Scroll / Skiper31 (Convergência); titular do copyright de zanwei/glass-icon-reveal.
+  Osmo (Camadas), Text Scroll / Skiper31 (Convergência), Text Blur In.
 - Decisão 4 (textos de Processo/Sobre) e Decisão 5 (formulário + número de WhatsApp; `confirmado: false`).
 - Projetos: `projetos.ts` vazio; o pin horizontal fica desligado (`flags.projetosHorizontal`).
 - Medição em aparelho fraco real (B2/B3) e em outros navegadores.
@@ -263,3 +264,167 @@ O motor mede o canvas por `getBoundingClientRect` (tamanho já transformado) e s
 - Testar em aparelho real: swipe, 70svh com a barra do navegador, legibilidade sobre o campo de luz.
 - Testar com NVDA ou VoiceOver: o anúncio por troca de serviço na rolagem.
 - Com `?nogl` o pin é mantido. Se a intenção for "sem pin" também em `?nogl`, é uma linha no `initSolucoesStage`; aguardando decisão.
+
+---
+
+## 5.5.2 Hero + Soluções como uma cena só, e textos com movimento (2026-12-22)
+
+Substitui, da 5.5.1: o ato 1, o ato 3, o Campo de Luz e o nome gigante de Soluções, a cópia do título e `hero-exit.ts`.
+Backup prévio: `Gapcorev2\backup-pre-fluxo-e-textos\` (132 MB). Sem commit, push ou publicação. Nenhuma dependência nova.
+
+### Passagem Hero → Soluções
+
+**Caminho usado: dois pins sobrepostos** (o recomendado); ficou estável, então o pin único não foi necessário. Medidas em
+telas a partir do início do pin do Hero (`HERO_LIGHT` em `presets.ts`):
+
+| | pin do Hero | luz 0→1 | início do pin de Soluções | parada de #solucoes |
+|---|---|---|---|---|
+| desktop ≥ 1024 | 2,5 | 1,87 | 1,0 (sobreposição de 1,5) | 1,6 |
+| tablet | 2,05 | 1,87 | sem pin; entra na tela em 1,05 | 1,42 |
+| celular | 1,68 | 1,36 | sem pin; entra na tela em 0,68 | 1,08 |
+
+- A luz mantém ritmo, cor e forma. O título converge entre 54% e 72% da subida dela (antes, 78% a 100%); a linha de apoio entra palavra por palavra entre 60% e 78%.
+- A seção é transparente durante a sobreposição (`is-sobre`), fica opaca quando o palco cobre a tela (`is-cheia`, 0,05 tela antes de o Hero se soltar) e só então aceita cliques fora do palco. O pin do Hero no desktop usa `scrub: true`, como o de Soluções, para os planos não se separarem.
+- O h2 `#solucoes-title` é o único título; a convergência agora faz parte da timeline de `hero-transition.ts`.
+- Bordas do palco: máscara em gradiente (`--dissolve`), só nos atos 1 e 3.
+
+Deslocamento no ato 1 (medido):
+
+| plano | 1440×900 | 1024×768 |
+|---|---|---|
+| halo | 0 px | 0 px |
+| título e linha de apoio | −174 | −148 |
+| horizonte violeta | −540 | −461 |
+| palco | −898 | −766 |
+| palco ÷ título | **5,2×** | **5,2×** |
+
+Saída: ato 3 de 0,3 tela; o palco recua e escurece sem apagar, e sobe junto com a rolagem enquanto o título da Platform entra.
+Pin de Soluções: 1,45 + 4 × 1 + 0,3 = 5,75 telas, das quais 1,5 sobre o Hero.
+
+### Texto sobre o carrossel
+
+Fundo na cor do palco, sólido até ≈182·unit do centro (cobre o card vizinho parado) e transparente em ≈138·unit (antes do
+card central). Em telas estreitas ou baixas (< 1280 px ou < 800 px de altura) há um ritmo mais compacto: a 1024×768 o CoreFlow
+ocupa 526 px de 592 px disponíveis.
+
+### Text Blur In (`engine/motion/text-blur.ts`)
+
+| modo | onde |
+|---|---|
+| por tempo, uma vez | Platform (recursos, rótulos de módulos, segurança), Projetos, Processo (eyebrow e etapas), Contato, Sobre (desligada) |
+| `entrada`: pela rolagem, terminando antes do pin da seção | títulos de Platform e World |
+| `cena`: na timeline da seção | linha de apoio de Soluções; nome, linha curta e condição das 4 frentes (chamadas direto em `solucoes.ts`) |
+
+- Platform e World: o título já fica dentro do pin e a timeline dele só cuida da saída. A entrada foi feita com uma faixa de rolagem ANTES do pin, sem editar `platform-stage.ts` nem `world-stage.ts`.
+- Segurança (tem `<strong>`) anima em bloco. O eyebrow do World ficou estático (não está na tabela do pedido).
+- Sem versão React: nenhum texto do pedido está dentro de uma ilha.
+- Quebra de linha medida antes de dividir e fixada com `<br>`: o navegador não aplicava `text-wrap: pretty/balance` igual ao texto dividido (3 textos mudavam de quebra; agora 0).
+- O progresso é escrito por setter, não por `onUpdate`: num `ScrollTrigger.refresh()` o GSAP suprime callbacks e as palavras do serviço 4 ficavam escondidas. O mesmo foi aplicado à luz do Hero.
+
+### Defeitos encontrados nos testes e corrigidos
+
+1. Card uma posição atrás do texto após rolagem muito rápida (já possível na 5.5.1): o motor congela o giro fora da tela e o retoma na volta; a fila agora congela junto o tempo que faltava.
+2. Foco do teclado perdido durante um refresh (o GSAP recoloca no DOM o elemento fixado): `keepFocusOnRefresh()` em `refresh.ts`.
+3. `/#solucoes` direto no celular parava em 108 px, no Hero: o salto nativo vinha depois do ajuste.
+
+### Validação 5.5.2
+
+Chrome isolado (headless, GPU real) via CDP. Evidências em `docs/capturas-camada-visual/fluxo-5.5.2/`.
+
+| # | Item | Status | Resultado |
+|---|---|---|---|
+| 1 | Build | EXECUTADO | 0 erros, 0 avisos, 2 dicas (as mesmas de antes); segue o aviso de chunk > 500 kB |
+| 2 | Continuidade a cada 0,2 tela | EXECUTADO | 1920, 1440 e 390. Palco com 27% da altura quando o título ainda se forma (desktop) e 28% quando fica legível (celular); até o primeiro serviço nunca abaixo disso no desktop. No celular o palco sai da tela em fluxo normal, já com índice e texto à vista |
+| 3 | Para trás e rolagem rápida | EXECUTADO | posições de ida e volta idênticas nos 3 tamanhos; 7 rodadas caóticas, 0 dessincronias |
+| 4 | Um título; linha de apoio estável | EXECUTADO | 1 elemento; altura da linha constante em todos os passos |
+| 5 | Parallax | EXECUTADO | tabela acima |
+| 6 | 4 serviços em 1440, 1920 e 1024 | EXECUTADO | card = texto nos 12 casos; sem card atrás das letras |
+| 7 | Vazio até a Platform | EXECUTADO | 0 tela a 1440 e 1024 (passos de 0,05, brilho máximo abaixo do cabeçalho). Entre 0,8 e 0,9 tela após o ato 2 só se veem restos escuros do carrossel |
+| 8 | Âncora | EXECUTADO | botão e entrada direta em 1440, 1920, 1024, 768 e 390; menu em 1440; direta também em 360 |
+| 9 | Textos | EXECUTADO | 33 textos a 1440 e 390: nenhum escondido após ir ao fim, voltar, recarregar no meio e redimensionar; pico de 38 palavras desfocando (limite: 40) |
+| 10 | Reduzido, `?nogl`, sem JS, 390 e 360 | EXECUTADO | largura da página = tela; reduzido com 0 pins e 0 textos divididos; sem JS com 4 frentes |
+| 11 | Teclado e aria | EXECUTADO | CTAs clicáveis em 0; 0,2; 0,4; 0,6 tela; setas/End no índice; frases inteiras na árvore de acessibilidade |
+| 12 | gl-budget, Lenis, console, memória | EXECUTADO | pico 2; 1 Lenis; console limpo; 32,0 → 32,4 MB em 3 voltas, 10 canvases |
+| 13 | FPS | EXECUTADO | 165 fps, pior quadro 6–7 ms nos 4 serviços e 6–12 ms na passagem já aquecida. Com o navegador frio há engasgos: pior quadro 230–309 ms (antes 285–697 ms, build de produção, 3 rodadas por tamanho) |
+| 13b | JS inicial | EXECUTADO | 89.025 → 90.305 B gzip |
+| 14 | Regressões | EXECUTADO | figura viva; passos da Platform e do World avançam; Processo e Contato conferidos nas capturas; motores e palcos idênticos ao backup |
+| — | Aparelhos reais, leitor de tela real, Safari e Firefox | NÃO EXECUTADO | — |
+
+### npm audit (sem `audit fix`)
+
+4 avisos **moderados**, uma só cadeia: `css-what` → `css-select` → `svgo` → `astro`. São ferramentas de build: o site publicado é
+estático e nada disso vai para o navegador. A correção automática rebaixaria o Astro para 5.15.9.
+
+### Pendências 5.5.2
+
+- Etapa da Platform: ela abre em preto puro e a luz só sobe depois do título; entre 0,75 e 0,9 tela após o ato 2 a tela fica quase toda escura.
+- Primeira subida da luz com o navegador frio (compilação de shaders): engasgo anterior a este ajuste.
+- Aparelho real, leitor de tela e outros navegadores. Girar o aparelho com a página aberta: na emulação, trocar 390 → 360 sem recarregar manteve a largura em 390.
+- Licenças não informadas: ver seção 2.
+
+## 5.5.3 Platform com vídeos rodando + carrossel no celular (2026-12-22)
+
+Backup: `Gapcorev2/backup-pre-platform-video/`. Capturas: `docs/capturas-camada-visual/platform-5.5.3/`.
+
+**Vídeos.** Seis gravações do frontend real com a API de demonstração (`tools/platform/record.py` e `encode.py`), nos dois
+temas, 1920×1200 e 960×864: 24 vídeos, 7,2 a 8,6 s, AV1 (WebM) + H.264 (MP4, faststart) + poster (primeiro quadro), com
+0,5 s de fusão embutida na repetição. Desktop: WebM 0,5–0,8 MB, MP4 1,0–1,8 MB. No celular, `empresas`, `relatorios` e `ia`
+usam o layout responsivo do próprio produto (600 px); os outros são recortes fixos.
+
+**Comportamento** (`engine/platform/platform-video.ts`). A rolagem só escolhe o tema. Um vídeo por vez; quem volta recomeça;
+o próximo é preparado quando o atual pode tocar; num download lento, o tema que já passou é descartado. O poster cobre até
+haver quadro pronto. Pausa fora da tela, com a aba oculta e pelo botão (vale para todos). Economia de dados: só posters.
+
+**Desktop** (`PLATFORM_LIGHT.desktop`, em telas): o pin começa 1 tela antes do fim de Soluções. Atos: entrada 1,95, seis
+temas de 0,9, saída 0,3. Deslocamento na entrada: título 0,21 tela, tela do produto 1,0 (4,8×). Tela com 70% da largura.
+A composição de desktop serve também em 1024. A luz fica num invólucro (`.platform__luz`) com máscara (`--sobe`), porque o
+motor troca o canvas ao recriar o contexto. `#platform` para em 1,15 tela (`engine/motion/anchor.ts`).
+
+**Celular e tablet.** Tela presa por `position: sticky`, textos em fluxo normal; deitado, duas colunas. Carrossel: palco de
+191,5vw cortado nas bordas; card central com 68% da largura (266 px a 390; antes ~140 px).
+
+**Correção no carrossel** (em `solucoes.ts`, motor intacto): rolar a página com o dedo sobre ele trocava de serviço, porque
+o `pointercancel` chega em (0, 0) e o motor o lê como arrasto. Já existia antes deste ajuste.
+
+**Removido:** menu em caixas, marcador (Flip), câmera, `kanban.{mp4,webm}` + poster, `drag` de capture.py, `video` de encode.py.
+
+**Limites conhecidos.** Na primeira visita com o Chrome sem cache de shaders, um quadro de ~290 ms no começo da passagem
+(compilação na GPU; na recarga o pior foi ~50 ms). Na abertura do World há um trecho só com a luz (seção não alterada).
+
+## 5.5.4 — World: do CRM direto para o globo, com títulos em 3D (2026-12-22)
+
+Backup: `Gapcorev2/backup-pre-world-3d/`. Folhas: `docs/capturas-camada-visual/world-5.5.4/`.
+
+**Bloco de recursos.** Recursos, módulos e segurança saíram da seção Platform e viraram `sections/PlatformRecursos.astro`,
+entre World e Projetos: mesmo texto, sem caixas, "GAPCORE Platform" como rótulo (parágrafo, sem h2 nem id `#platform`).
+
+**Passagem (≥ 1024 px).** O pin do World começa no fim do sexto tema, 1 tela antes do fim da Platform
+(`PLATFORM_LIGHT.desktop.saida` = `WORLD_LIGHT.desktop.sobre` = 1). A tela do CRM recua (escala 0,62) e escurece; o globo
+entra de baixo com raio de ~1,15× a largura, vira horizonte e a câmera se afasta até ele caber. Entre 0,04 e 1,2 tela
+(1440×900): a borda do globo anda 1013 px e as estrelas, 6 px. **A luz em arco saiu**: competia com a borda luminosa do
+planeta, então `WORLD_LIGHT` não tem mais `options`/`beforeColor`; o fundo é `--c-after` do começo ao fim. O vídeo da
+Platform para quando a tela já escureceu.
+
+**Sem timeline.** `world-stage.ts` desenha tudo com `render(t)`: globo, títulos, textos, índice, selo e tela saem do mesmo
+número. As telas (`world-screens.ts`) trocam e fazem zoom por tempo, uma vez, ao entrar.
+
+**Títulos em 3D** (`title3d.ts`): HTML + CSS 3D, letra por letra, posicionadas sobre o texto real, que fica transparente no
+lugar e é a única cópia lida. Seis faces em violeta escuro + a frente branca. Anel em "GAPCORE World", "O globo" e "A
+região" (duas camadas, atrás e na frente do canvas; a troca acontece com a letra de perfil, fora do disco); da profundidade
+nos passos 3 a 6 e em tudo abaixo de 1024 px. Geometria em Three.js não foi testada: o CSS já deu o resultado a 165 FPS.
+Tempo parado (% do passo): 65 (abertura), 70, 62, 74, 72, 68, 86.
+
+**Corte reto do globo.** Causa confirmada: `viewAt()` recortava com um retângulo que vinha de fora para dentro enquanto a
+moldura ainda estava apagada. Agora a moldura aparece inteira primeiro, e o que sobra do globo fora dela some por
+transparência (`clip.fora`); o limite nunca anda, fica sempre na borda visível da moldura.
+
+**Pontos do globo.** Ficavam ralos no globo gigante: `build_globe.py` passou de 42 mil para 84 mil amostras (22.002 pontos
+em terra; `globo.json` 129 KB gzip) e o tamanho do ponto acompanha o raio (`dotSize`).
+
+**Celular e tablet.** Globo e telas presos no alto, textos em fluxo, enquadramento fixo por tela (`mob` em world.ts).
+`.world__layers` precisa de `isolation: isolate`: sem ele as telas passam à frente do canvas no encaixe.
+
+**Removido:** menu em caixas, marcador (Flip), quadro do texto, luz em arco, `peso` em world.ts, `initDepthLayers` no boot.
+
+**Limite conhecido.** Na primeira passagem, com o Chrome sem cache de shaders, há quadros isolados de até ~250 ms nas trocas
+de tela (compilação na GPU, sem script); depois de recarregar, nenhum no desktop.

@@ -6,7 +6,7 @@ Nada é gravado em disco; o estado vive na memória enquanto o processo roda.
 
 Uso: py demo_api.py [porta]   (padrão 8091; o Vite aponta para ele com API_PROXY_TARGET)
 """
-import json, os, pathlib, re, sys
+import json, os, pathlib, re, sys, unicodedata
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -77,6 +77,17 @@ for i, (kid, name, job, oid, owner) in enumerate(CONTACTS_SEED):
                      "owner": person(owner), "phone": f"(31) 90000-{1000+i:04d}", "email": f"{name.split()[0].lower()}@exemplo.com",
                      "openDeals": 0, "filledBy": {}, "custom": {}, "createdAt": ago(days=35 - i * 2), "updatedAt": ago(hours=5 + i * 7)}
     ORGS[oid]["contacts"] += 1
+
+# Perfil aberto no vídeo "Contatos e Empresas": cadastro completo, sempre fictício (sem CNPJ: a Receita não é consultada)
+ORGS["o5"].update(legalName="Café da Praça Demonstração Ltda.", address="Rua Exemplo, 100, Centro")
+ORG_EVENTS = {"o5": [
+    {"id": 2, "type": "organization.updated", "actorKind": "user", "actorName": "Ana Lima", "data": {"fields": ["phone", "segment"]}, "createdAt": ago(days=2)},
+    {"id": 1, "type": "organization.created", "actorKind": "user", "actorName": "Ana Lima", "data": {}, "createdAt": ago(days=28)},
+]}
+def search(rows, text):
+    """A busca das listas: nome ou telefone, sem diferenciar maiúsculas e acentos."""
+    norm = lambda s: "".join(c for c in unicodedata.normalize("NFD", (s or "").lower()) if not unicodedata.combining(c))
+    return [r for r in rows.values() if not text or norm(text) in norm(r["name"]) or norm(text) in norm(r["phone"])]
 
 DEALS_SEED = [  # id, título, valor (R$), etapa, contato, dono, origem, nota, dias na etapa, próxima tarefa
     ("d1", "Automação de atendimento", 4800, "s1", "k1", "u2", "src2", 4, 1, ("Ligar para apresentar", "call", 2)),
@@ -284,13 +295,14 @@ class H(BaseHTTPRequestHandler):
             if (r := m(r"/crm/deals/(\w+)")): return 200, {"deal": DEALS[r[1]]}
             if m(r"/crm/deals/\w+/items"): return 200, {"items": [{"id": "it1", "name": "Plano mensal", "quantity": 1, "unitPriceCents": 290000, "discountCents": 0, "totalCents": 290000}]}
             if m(r"/crm/deals/\w+/proposals"): return 200, {"proposals": []}
-            if p == "/crm/contacts": return 200, {"contacts": list(CONTACTS.values())}
+            if p == "/crm/contacts": return 200, {"contacts": [c for c in search(CONTACTS, q.get("q")) if q.get("organizationId") in (None, c["organization"]["id"])]}
             if (r := m(r"/crm/contacts/(\w+)")): return 200, {"contact": CONTACTS[r[1]]}
             if (r := m(r"/crm/contacts/(\w+)/messages")): return 200, messages(r[1])
-            if p == "/crm/organizations": return 200, {"organizations": list(ORGS.values())}
+            if p == "/crm/organizations": return 200, {"organizations": search(ORGS, q.get("q"))}
             if (r := m(r"/crm/organizations/(\w+)")): return 200, {"organization": ORGS[r[1]]}
+            if (r := m(r"/crm/organizations/(\w+)/timeline")): return 200, {"events": ORG_EVENTS.get(r[1], []), "notes": []}
             if m(r"/crm/\w+/\w+/timeline"): return 200, {"events": [], "notes": []}
-            if p == "/crm/tasks": return 200, {"tasks": TASKS}
+            if p == "/crm/tasks": return 200, {"tasks": [t for t in TASKS if q.get("organizationId") in (None, t["organization"]["id"]) and q.get("contactId") in (None, t["contact"]["id"])]}
             if p == "/crm/tasks/summary": return 200, {"summary": {"overdue": 1, "today": 2, "upcoming": 6}}
             if p == "/crm/inbox": return 200, {"conversations": INBOX, "counts": COUNTS}
             if p == "/crm/inbox/summary": return 200, {"counts": COUNTS}
@@ -325,6 +337,8 @@ class H(BaseHTTPRequestHandler):
                 if "stageId" in b: d["stageChangedAt"] = iso(NOW)
                 return 200, {"deal": d}
             if p == "/crm/world": return 200, {"added": world_add(b)}
+            if p == "/__demo/reset-deals":  # o vídeo do Kanban volta ao estado inicial para o tema seguinte
+                DEALS["d4"].update(stageId="s2", position=3); return 204, None
             if p == "/__demo/world-ready": WORLD["ready"] = True; return 204, None
             if p == "/__demo/world-reset":
                 for a in WORLD["added"].values(): ORGS.pop(a["organizationId"], None); DEALS.pop(a["dealId"], None)

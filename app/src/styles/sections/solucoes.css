@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------ */
-/* Soluções imersiva (Ajuste 5.5.1)                                    */
-/* Desktop (≥ 1024 px, JS): palco em tela cheia, camadas do ato 1,     */
-/*   texto flutuando numa coluna à esquerda, índice no rodapé.          */
-/*   Com movimento, a sequência é presa (engine/warp/solucoes.ts).      */
+/* Soluções imersiva (Ajustes 5.5.1 e 5.5.2)                           */
+/* Desktop (≥ 1024 px, JS): palco em tela cheia, texto numa coluna à   */
+/*   esquerda, índice no rodapé. Com movimento, a sequência é presa e  */
+/*   começa por cima do Hero ainda fixo (engine/warp/solucoes.ts).     */
 /* Celular/tablet: empilhado (carrossel 70svh, índice, texto).         */
 /* Sem JS: as quatro frentes em lista.                                 */
 /* ------------------------------------------------------------------ */
@@ -16,7 +16,6 @@
 .solucoes {
   --frente-cor: var(--acento);
   --warp-bg: var(--c-after);
-  --lf-bg: var(--c-after);
   /* unidade do palco do carrossel (o motor usa min(W / 720, H / 440)): metade do card central = 128 unidades */
   --unit: min(100vw / 720, 100svh / 440);
   position: relative;
@@ -25,16 +24,19 @@
   background: var(--c-after);
   transition: --frente-cor var(--d-slow) var(--ease-soft);
 }
-/* Sobreposição ao último quadro do Hero (só com o pin do desktop): a seção começa onde o pin do Hero termina. */
-.solucoes.is-sobre { margin-top: -100svh; }
+/* Sobreposição ao Hero ainda fixo: a seção começa --sobre telas mais cedo e deixa a luz e o título aparecerem atrás. */
+.solucoes.is-sobre { margin-top: calc(var(--sobre, 1) * -100svh); }
+.solucoes.is-sobre.is-pin { background: none; pointer-events: none; }
+.solucoes.is-sobre.is-pin .solucoes__palco { pointer-events: auto; }
+/* O palco cobre a tela: fundo opaco (a mesma cor do fim da luz) e texto clicável. */
+.solucoes.is-sobre.is-cheia { background: var(--c-after); pointer-events: auto; }
 .solucoes.is-oculta { visibility: hidden; }
 
 .solucoes__pin { position: relative; overflow: clip; }
-.solucoes__cena { display: contents; }
-.solucoes__camada { pointer-events: none; }
 
 /* ── Sem JS: lista das frentes ─────────────────────────────────────── */
-html:not(.js) .solucoes__cena,
+html:not(.js) .solucoes__halo,
+html:not(.js) .solucoes__horizonte,
 html:not(.js) .solucoes__palco,
 html:not(.js) .solucoes__indice,
 html:not(.js) .solucoes__saida { display: none; }
@@ -48,35 +50,16 @@ html:not(.js) .solucoes__leitura {
 }
 
 /* ── Peças comuns ──────────────────────────────────────────────────── */
+.solucoes__halo,
+.solucoes__horizonte { position: absolute; pointer-events: none; }
 .solucoes__halo {
-  position: absolute;
   inset: 0;
-  background: radial-gradient(55% 45% at 50% 62%, color-mix(in srgb, var(--tom, var(--c-violet)) 30%, transparent), transparent 70%);
+  background: radial-gradient(60% 55% at 50% 60%, color-mix(in srgb, var(--tom, var(--c-violet)) 20%, transparent), transparent 72%);
 }
-.solucoes__plano {
-  background: radial-gradient(70% 38% at 50% 80%, rgb(123 44 191 / 0.34), transparent 72%);
-}
-.solucoes__feixe {
-  background: linear-gradient(104deg, transparent 38%, rgb(184 128 255 / 0.12) 46%, rgb(233 220 255 / 0.2) 50%, rgb(184 128 255 / 0.1) 54%, transparent 62%);
-}
-.solucoes__fios svg { width: 100%; height: 100%; }
-.solucoes__fios path { fill: none; stroke: url(#solucoes-fio); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
-
-/* Nome gigante: misturado com "lighten" sobre o carrossel (canvas opaco) — aparece no fundo escuro e some onde o card
-   é mais claro, então se lê como atrás do card. O blend fica na camada (transformada), não no texto. */
-.solucoes__camada--gigante { mix-blend-mode: lighten; }
-.solucoes__gigante {
-  position: absolute;
-  inset-inline: 0;
-  margin: 0;
-  font-size: min(24vw, calc(190vw / var(--len, 8)));
-  font-weight: var(--fw-semibold);
-  line-height: 0.8;
-  letter-spacing: var(--tracking-display);
-  white-space: nowrap;
-  text-align: center;
-  color: #24173f;
-  user-select: none;
+/* Um só plano de luz suave atrás do palco: o horizonte de onde o carrossel sai. */
+.solucoes__horizonte {
+  inset: 0 -10%;
+  background: radial-gradient(50% 34% at 50% 58%, rgb(157 78 221 / 0.42), rgb(123 44 191 / 0.2) 45%, transparent 75%);
 }
 
 .solucoes__stage { position: absolute; inset: 0; background: var(--warp-bg); }
@@ -127,14 +110,14 @@ html:not(.js) .solucoes__leitura {
 .solucoes__ir[aria-current='true'] .solucoes__ir-barra > span { transform: scaleX(1); }
 
 /* Texto de cada frente: sem caixa */
-.frente { display: grid; gap: var(--s-4); align-content: start; text-shadow: 0 1px 16px rgb(0 0 0 / 0.65); }
+.frente { display: grid; gap: var(--s-6); align-content: start; text-shadow: 0 1px 16px rgb(0 0 0 / 0.65); }
 .frente__head { display: flex; gap: var(--s-3); align-items: baseline; }
 .frente__indice { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-violet-light); font-variant-numeric: tabular-nums; }
 .frente__nome { font-size: clamp(1.6rem, 1.1rem + 1.5vw, 2.6rem); letter-spacing: var(--tracking-title); line-height: var(--lh-tight); }
-.frente__linha { font-size: var(--fs-body); color: var(--c-text-2); }
-.frente__corpo { display: grid; gap: var(--s-2); }
+.frente__linha { margin-top: calc(-1 * var(--s-4)); font-size: var(--fs-body); color: var(--c-text-2); }
+.frente__corpo { display: grid; gap: var(--s-3); }
 .frente__rotulo { font-size: var(--fs-xs); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--c-text-3); }
-.frente__inclui { display: grid; gap: var(--s-1) var(--s-5); font-size: var(--fs-sm); color: var(--c-text); }
+.frente__inclui { display: grid; gap: var(--s-2) var(--s-5); font-size: var(--fs-sm); line-height: 1.45; color: var(--c-text); }
 .frente__inclui li { display: flex; gap: var(--s-3); }
 .frente__inclui li::before {
   content: '';
@@ -146,8 +129,8 @@ html:not(.js) .solucoes__leitura {
   background: var(--acento);
   box-shadow: 0 0 10px var(--acento);
 }
-.frente__pe { display: grid; gap: var(--s-2); }
-.frente__condicao { padding-top: var(--s-3); border-top: 1px solid var(--c-line-strong); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.frente__pe { display: grid; gap: var(--s-3); }
+.frente__condicao { padding-top: var(--s-4); border-top: 1px solid var(--c-line-strong); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .frente__ligacao { font-size: var(--fs-sm); color: var(--c-text-2); }
 .frente__ligacao a { color: var(--c-violet-light); text-decoration: underline; text-underline-offset: 0.2em; }
 .frente__ligacao a:focus-visible { outline: 2px solid var(--c-violet-light); outline-offset: 3px; border-radius: 2px; }
@@ -161,25 +144,18 @@ html:not(.js) .solucoes__leitura {
 /* ── Desktop ≥ 1024 px ─────────────────────────────────────────────── */
 @media (min-width: 1024px) {
   .js .solucoes__pin { height: 100svh; perspective: 1000px; }
-  .js .solucoes__camada { position: absolute; inset: 0; }
-  .js .solucoes__fundo { z-index: 0; }
-  .js .solucoes__plano { z-index: 1; inset: 18% -10% -40%; }
-  .js .solucoes__feixe { z-index: 1; inset: 6% -20% -70%; }
-  .js .solucoes__fios { z-index: 2; inset: 22% 0 -80%; }
-  .js .solucoes__palco {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    overflow: hidden;
-    transform-origin: 50% 0%;
+  .js .solucoes__palco { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 0%; }
+  /* Enquanto sobe e enquanto recua, as bordas do palco se dissolvem na luz (--dissolve); em tela cheia, sem máscara. */
+  .solucoes.is-dissolvendo .solucoes__palco {
+    --m: var(--dissolve, 0);
+    mask-image:
+      linear-gradient(180deg, transparent, rgb(0 0 0 / 0.3) calc(var(--m) * 7%), rgb(0 0 0 / 0.8) calc(var(--m) * 14%), #000 calc(var(--m) * 22%)),
+      linear-gradient(90deg, transparent, #000 calc(var(--m) * 26%), #000 calc(100% - var(--m) * 26%), transparent);
+    mask-composite: intersect;
   }
-  .js .solucoes__camada--gigante { z-index: 4; }
-  /* sobe 25 % × 120 no ato 1: começa abaixo e termina perto da base */
-  .js .solucoes__gigante { bottom: -24svh; }
-  .js .solucoes__titulo { z-index: 6; display: grid; align-items: center; padding-top: var(--header-h); }
   .js .solucoes__leitura {
     position: absolute;
-    z-index: 5;
+    z-index: 1; /* contexto próprio: o fundo escuro (::before) fica entre o palco e o texto */
     top: calc(var(--header-h) + var(--s-5));
     bottom: 5.5rem;
     /* coluna à esquerda do card central: borda direita ≤ meia tela − meio card visual (≈137·unit, a perspectiva do
@@ -189,56 +165,75 @@ html:not(.js) .solucoes__leitura {
     width: clamp(15rem, 50vw - 140 * var(--unit) - var(--leitura-x) - 2rem, 30rem);
     align-content: center;
   }
-  /* película de legibilidade vinda da borda esquerda (gradiente, não um retângulo) */
+  /* Fundo escuro da coluna: cobre o card vizinho parado (borda direita em ≈181·unit do centro) e some antes do card
+     central (≈137·unit). É a cor do próprio palco, em gradiente a partir da borda da tela: sem retângulo nem corte. */
   .js .solucoes__leitura::before {
     content: '';
     position: absolute;
     z-index: -1;
     top: calc(-1 * (var(--header-h) + var(--s-5)));
     bottom: -5.5rem;
-    left: calc(-1 * var(--gutter));
-    width: calc(100% + var(--gutter) + 10rem);
-    background: linear-gradient(90deg, rgb(5 3 12 / 0.86), rgb(5 3 12 / 0.62) 55%, transparent);
+    left: calc(-1 * var(--leitura-x));
+    width: calc(50vw - 138 * var(--unit));
+    --solido: calc(100% - 44 * var(--unit));
+    background:
+      radial-gradient(90% 60% at 0% 50%, color-mix(in srgb, var(--tom, var(--c-violet)) 12%, transparent), transparent 75%),
+      linear-gradient(90deg, var(--c-after) var(--solido), rgb(11 7 19 / 0.86) calc(var(--solido) + 12 * var(--unit)), rgb(11 7 19 / 0.4) calc(var(--solido) + 28 * var(--unit)), transparent);
     opacity: var(--leitura-veu, 1);
     pointer-events: none;
   }
-  .frente__inclui--longa { gap: 0.15rem var(--s-4); }
-  .js .solucoes__indice { position: absolute; z-index: 7; left: 50%; bottom: var(--s-4); transform: translateX(-50%); }
-  .js .solucoes__saida { position: absolute; inset: 0; z-index: 8; background: var(--c-black); opacity: 0; pointer-events: none; }
-
-  /* Título do ato 1: mesmas medidas da chamada do Hero (SectionHeading centralizado em .solucoes-abertura) */
-  .solucoes__titulo-box { display: grid; gap: var(--s-4); justify-items: center; max-width: 48rem; text-align: center; }
-  .solucoes__titulo-eyebrow { font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--c-violet-light); }
-  .solucoes__titulo-h { font-size: var(--fs-h2); font-weight: var(--fw-semibold); line-height: var(--lh-tight); letter-spacing: var(--tracking-title); color: var(--c-text); }
-  .solucoes__titulo-lead { font-size: var(--fs-lead); font-weight: var(--fw-light); color: var(--c-text-2); }
+  .js .solucoes__indice { position: absolute; z-index: 2; left: 50%; bottom: var(--s-4); transform: translateX(-50%); }
+  .solucoes.is-dissolvendo .solucoes__indice { visibility: hidden; }
+  /* O carrossel projeta um brilho violeta na base da tela: atrás do índice ele fica mais escuro. */
+  .js .solucoes__indice::before {
+    content: '';
+    position: absolute;
+    inset: -1.5rem -6rem -2rem;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(10 6 18 / 0.82), rgb(10 6 18 / 0.6) 55%, transparent);
+    pointer-events: none;
+  }
+  /* A luz baixa para a cor em que a Platform começa (nada de preto). */
+  .js .solucoes__saida {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(10 6 18 / 0.35), rgb(10 6 18 / 0.7) 60%, var(--c-after));
+    opacity: 0;
+    pointer-events: none;
+  }
 }
-/* O título do ato 1 só existe na sequência presa (no resto, a chamada do Hero está em fluxo normal). */
-.solucoes:not(.is-pin) .solucoes__titulo { display: none; }
+
+/* Telas de desktop baixas ou estreitas (ex.: 1024×768): os 9 itens do CoreFlow cabem, com o mesmo ritmo mais curto. */
+@media (min-width: 1024px) and (max-width: 1279px), (min-width: 1024px) and (max-height: 799px) {
+  .js .solucoes__leitura { width: clamp(15rem, 50vw - 140 * var(--unit) - var(--leitura-x) - 1rem, 30rem); }
+  .js .frente { gap: var(--s-4); }
+  .js .frente__nome { font-size: 1.625rem; }
+  .js .frente__linha { margin-top: calc(-1 * var(--s-2)); font-size: var(--fs-sm); line-height: 1.4; }
+  .js .frente__corpo { gap: var(--s-2); }
+  .js .frente__inclui { gap: 0.3rem; font-size: 0.875rem; line-height: 1.35; }
+  .js .frente__pe { gap: var(--s-2); }
+  .js .frente__condicao { padding-top: var(--s-3); line-height: 1.4; }
+  .js .frente__ligacao { font-size: var(--fs-xs); line-height: 1.5; }
+  .js .solucoes__ir { font-size: var(--fs-xs); white-space: nowrap; }
+}
 
 /* ── Celular e tablet (< 1024 px): empilhado, sem pin ───────────────── */
 @media (max-width: 1023px) {
-  .js .solucoes__pin { display: flex; flex-direction: column; gap: var(--s-6); padding-block: var(--s-8) var(--s-10); }
-  .js .solucoes__fundo { position: absolute; inset: 0; }
-  .js .solucoes__plano { position: absolute; inset: 10% -20% 40%; }
-  .js .solucoes__feixe,
-  .js .solucoes__fios { display: none; }
-  .js .solucoes__camada--gigante { position: absolute; inset: 0; z-index: 2; }
-  .js .solucoes__gigante { top: calc(var(--s-8) + 70svh - 0.55em); font-size: min(30vw, calc(200vw / var(--len, 8))); }
-  .js .solucoes__palco { position: relative; z-index: 1; width: 100%; height: 70svh; overflow: hidden; }
+  .js .solucoes__pin { display: flex; flex-direction: column; gap: var(--s-6); padding-bottom: var(--s-8); }
+  /* O motor mede o palco (unidade = min(L / 720, A / 440)): mais largo que a tela e cortado nas bordas, o card central
+     ocupa 68% da largura visível e os vizinhos aparecem dos lados. A altura é a do desenho: sem faixa vazia. */
+  .js .solucoes__palco { --w: min(191.5vw, 143.5svh); position: relative; width: 100%; height: calc(var(--w) * 0.6112); overflow: hidden; }
+  .js .solucoes__stage { inset: 0 auto 0 50%; width: var(--w); margin-left: calc(var(--w) / -2); }
+  .js .solucoes__halo { inset: 30svh 0 10rem; }
+  .js .solucoes__horizonte { inset: 0 -20% auto; height: 60svh; }
   .js .solucoes__indice,
-  .js .solucoes__leitura { position: relative; z-index: 3; padding-inline: var(--gutter); }
+  .js .solucoes__leitura { position: relative; padding-inline: var(--gutter); }
   .solucoes__indice ol { flex-wrap: wrap; }
-  /* O campo de luz passa por trás do texto empilhado: um véu escuro de bordas suaves garante a leitura. */
-  .js .solucoes__leitura::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--s-6)) 0;
-    z-index: -1;
-    background: linear-gradient(180deg, transparent, rgb(7 4 14 / 0.82) var(--s-8), rgb(7 4 14 / 0.82) calc(100% - var(--s-8)), transparent);
-    pointer-events: none;
-  }
-  .frente__inclui--longa { grid-template-columns: 1fr; }
   .js .solucoes__saida { display: none; }
+  /* Por cima do Hero fixo: só o alto da seção é transparente; o palco dissolve a borda de cima na luz. */
+  .solucoes.is-sobre { background: linear-gradient(180deg, transparent, var(--c-after) 14svh); }
+  .solucoes.is-sobre .solucoes__palco { mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.75) 7svh, #000 12svh calc(100% - 4rem), transparent); }
 }
 @media (max-width: 599px) {
   /* índice em grade 2×2 (em linha, "Desenvolvimento Web" quebrava a fileira em 2 + 1 + 1) */
@@ -250,6 +245,4 @@ html:not(.js) .solucoes__leitura {
 }
 
 /* ── Movimento reduzido: tudo parado ───────────────────────────────── */
-.is-reduced .solucoes__feixe,
-.is-reduced .solucoes__fios { display: none; }
 .is-reduced .solucoes__pin { perspective: none; }

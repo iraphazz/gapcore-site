@@ -1,22 +1,17 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Flip } from 'gsap/Flip';
-import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
-import { createLightReveal, type LightReveal } from '../light/light-reveal';
 import { WORLD_LIGHT } from '../light/presets';
-import { detectCapabilities } from '../device/capabilities';
-import { initialQuality } from '../particles/quality';
-import { motion } from '../motion/tokens';
 import { getLenis } from '../motion/lenis';
+import { pinAnchor } from '../motion/anchor';
+import { createDepthLayers } from '../motion/parallax-layers';
+import { requestRefresh } from '../motion/refresh';
+import { createTextBlur, type TextBlur } from '../motion/text-blur';
 import type { Globe, GlobeView } from './globe';
+import { createTitle3D, type Title3D } from './title3d';
+import { createScreens } from './world-screens';
 
-gsap.registerPlugin(ScrollTrigger, Flip, MotionPathPlugin);
+gsap.registerPlugin(ScrollTrigger);
 
-interface Camera {
-  x: number;
-  y: number;
-  scale: number;
-}
 interface Encaixe {
   x: number;
   y: number;
@@ -27,20 +22,39 @@ interface Encaixe {
 type Selo = 'ilustracao' | 'real' | 'ilustrativo';
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** 0 → 1 enquanto t vai de a até b. */
+const lin = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 const smooth = (v: number) => {
   const t = clamp01(v);
   return t * t * (3 - 2 * t);
 };
+const ease = (t: number, a: number, b: number) => smooth(lin(t, a, b));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Longitude pelo caminho mais curto. */
 const mixLon = (a: number, b: number, t: number) => a + ((((b - a + 540) % 360) - 180) * t);
+/** Valor por pontos-chave, com aceleração suave entre eles. */
+const keys = (t: number, k: readonly (readonly [number, number])[]) => {
+  let i = 0;
+  while (i < k.length - 2 && t >= k[i + 1]![0]) i++;
+  return mix(k[i]![1], k[i + 1]![1], ease(t, k[i]![0], k[i + 1]![0]));
+};
+/** Passo com mais de uma tela: em que fração do passo cada uma entra. */
+const ENTRADAS: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.4], 3: [0, 0.3, 0.52] };
+/** No celular, a última entra enquanto o texto do passo ainda está à vista. */
+const ENTRADAS_MOB: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.28], 3: [0, 0.13, 0.28] };
 
 /**
- * Palco do GAPCORE World. Um pin: a luz nasce em arco (horizonte de planeta) e o globo ILUSTRADO sobe de dentro dela
- * (passos 1 e 2, fora da moldura, com a legenda "Ilustração"). No fim do passo 2, o globo se encaixa na posição do
- * globo da captura real "Brasil" e a moldura com as telas reais assume (match cut). Passos 3 a 6: telas reais com
- * câmera, troca por baixo (wipe) e, no fim, o ponto do mapa voa até a coluna do Kanban (MotionPath).
- * Movimento reduzido / sem JS: lista vertical com o globo parado e as telas inteiras.
+ * GAPCORE World (Ajuste 5.5.4).
+ *
+ * Desktop (≥ 1024 px): um pin que começa exatamente no fim do sexto tema da Platform, por cima dela. Não há timeline:
+ * `render(t)` desenha tudo a partir de t (alturas de tela desde o começo do pin), então globo, títulos, textos, índice,
+ * selo e tela batem em qualquer ponto, rápido, devagar, para trás ou depois de um refresh.
+ *   1. passagem: a curva do planeta sobe como horizonte, a câmera se afasta e o globo cabe inteiro.
+ *   2. abertura: "GAPCORE World" dá a volta no globo e para na frente dele.
+ *   3. passos 1 e 2: o título sai de trás do globo e pousa ao lado do texto. No fim do 2, o globo se encaixa na captura.
+ *   4. passos 3 a 6: telas reais (world-screens.ts), com título vindo da profundidade.
+ * Abaixo de 1024 px: sem pin; globo e telas presos no alto (position: sticky), textos em fluxo.
+ * Movimento reduzido ou sem JS: lista vertical com o globo parado e as telas inteiras.
  */
 export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) | null {
   const section = document.querySelector<HTMLElement>('#world');
@@ -49,381 +63,519 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   const cleanups: (() => void)[] = [];
   cleanups.push(initThemeToggle(section));
   const encaixe = JSON.parse(section.dataset.encaixe ?? '{}') as Encaixe;
-
   if (reduced || !document.documentElement.classList.contains('motion')) {
     cleanups.push(initStaticGlobe(section, encaixe));
     return () => cleanups.forEach((c) => c());
   }
 
-  const lightCanvas = pin.querySelector<HTMLCanvasElement>('[data-light-canvas]');
-  const intro = pin.querySelector<HTMLElement>('[data-world-intro]');
-  const stage = pin.querySelector<HTMLElement>('[data-world-stage]');
-  const palco = pin.querySelector<HTMLElement>('[data-world-palco]');
-  const device = pin.querySelector<HTMLElement>('[data-world-device]');
-  const screen = device?.querySelector<HTMLElement>('.device__screen');
-  const globeCanvas = pin.querySelector<HTMLCanvasElement>('[data-world-globe]');
-  const caption = pin.querySelector<HTMLElement>('[data-world-ilustracao]');
-  const nota = pin.querySelector<HTMLElement>('[data-world-nota]');
-  const barSelo = pin.querySelector<HTMLElement>('[data-world-bar-selo]');
-  const list = pin.querySelector<HTMLElement>('[data-world-steps]');
-  const marker = pin.querySelector<HTMLElement>('[data-world-marker]');
-  const steps = Array.from(pin.querySelectorAll<HTMLElement>('.world__passo'));
-  const buttons = Array.from(pin.querySelectorAll<HTMLElement>('[data-step]'));
-  const layers = Array.from(pin.querySelectorAll<HTMLElement>('[data-world-layer]'));
-  const voo = pin.querySelector<SVGSVGElement>('[data-world-voo]');
-  const ponto = pin.querySelector<SVGCircleElement>('[data-world-ponto]');
-  const pontoHalo = pin.querySelector<SVGCircleElement>('[data-world-ponto-halo]');
-  const rastro = pin.querySelector<SVGPathElement>('[data-world-rastro]');
-  const alvo = pin.querySelector<SVGCircleElement>('[data-world-alvo]');
-  if (!lightCanvas || !intro || !stage || !palco || !device || !screen || !globeCanvas || !caption || !nota || !barSelo || !list || !marker)
-    return null;
-  if (!steps.length || !layers.length || !voo || !ponto || !pontoHalo || !rastro || !alvo) return null;
+  const q = <T extends Element = HTMLElement>(s: string) => pin.querySelector<T>(s);
+  const all = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(pin.querySelectorAll<T>(s));
+  const ceu = q('[data-world-ceu]');
+  const intro = q('[data-world-intro]');
+  const h2 = q('#world-title');
+  const view = q('[data-world-view]');
+  const device = q('[data-world-device]');
+  const box = q('[data-world-layers]');
+  const canvas = q<HTMLCanvasElement>('[data-world-globe]');
+  const legenda = q('[data-world-ilustracao]');
+  const nota = q('[data-world-nota]');
+  const barSelo = q('[data-world-bar-selo]');
+  const indice = q('[data-world-indice]');
+  const anuncio = q('[data-world-anuncio]');
+  const atras = q('[data-world-atras]');
+  const frente = q('[data-world-frente]');
+  const passos = all('[data-world-passo]');
+  const buttons = all<HTMLButtonElement>('[data-ir-passo]');
+  const barras = all('[data-passo-barra]');
+  const layers = all('[data-world-layer]');
+  const N = passos.length;
+  if (!ceu || !intro || !h2 || !view || !device || !box || !canvas || !legenda || !nota || !barSelo || !indice || !atras || !frente) return null;
+  if (N !== WORLD_LIGHT.desktop.passos.length || buttons.length !== N) return null;
+  const screens = createScreens(box, JSON.parse(section.dataset.voo ?? '{}'));
+  if (!screens) return null;
+  cleanups.push(() => screens.destroy());
 
   const notas = JSON.parse(section.dataset.notas ?? '{}') as Record<Selo, string>;
-  const SELOS = JSON.parse(section.dataset.selos ?? '{}') as Record<Selo, string>;
+  const selos = JSON.parse(section.dataset.selos ?? '{}') as Record<Selo, string>;
+  const vh = () => window.innerHeight;
+  const partes = passos.map((li) => ({
+    n: li.querySelector<HTMLElement>('[data-passo-n]')!,
+    titulo: li.querySelector<HTMLElement>('[data-passo-titulo]')!,
+    texto: li.querySelector<HTMLElement>('[data-passo-texto]')!,
+  }));
+  const telasDe = passos.map((_, i) => layers.map((l, k) => (Number(l.dataset.passo) === i ? k : -1)).filter((k) => k >= 0));
 
-  const choice = initialQuality(detectCapabilities());
-  const dev = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
-  const forcedCss = !!dev && (dev.get('luz') === 'css' || dev.get('figura') === 'B3' || dev.get('figura') === 'static');
-  const mode = forcedCss || choice === 'static' || choice.level === 'B3' ? 'css' : 'webgl';
-  const light: LightReveal = createLightReveal(pin, lightCanvas, { ...WORLD_LIGHT.options, mode });
-  cleanups.push(() => light.destroy());
-
-  const N = steps.length;
-  const weights = steps.map((s) => Number(s.dataset.peso) || 1);
-  const R = WORLD_LIGHT.reveal;
-  const [outA, outB] = WORLD_LIGHT.beforeOut;
-  const [inA, inB] = WORLD_LIGHT.afterIn;
-  let timing = computeTiming(WORLD_LIGHT.desktop.lightLength, WORLD_LIGHT.desktop.stepLength);
-  function computeTiming(lightLen: number, stepLen: number) {
-    const starts: number[] = [];
-    let acc = lightLen;
-    for (const w of weights) {
-      starts.push(acc);
-      acc += w * stepLen;
-    }
-    return { lightLen, stepLen, starts, lens: weights.map((w) => w * stepLen), total: acc };
-  }
-  /** O encaixe com a tela real: segunda metade do passo 2. */
-  const MATCH_STEP = 1;
-  const matchSpan = () => {
-    const s = timing.starts[MATCH_STEP]!;
-    const l = timing.lens[MATCH_STEP]!;
-    return { a: s + 0.5 * l, b: s + l };
-  };
-
+  /* ── Passo ativo, tela e selo: sempre pelo mesmo número ─────────────── */
   let active = -1;
-  let current: Selo | null = null;
-  let trigger: ScrollTrigger | undefined;
-  let tl: gsap.core.Timeline | undefined;
-
-  /* ── Passos: botões, marcador (Flip), selo e nota ─────────────────────── */
-  buttons.forEach((b, i) => {
-    b.setAttribute('role', 'button');
-    b.tabIndex = 0;
-    b.setAttribute('aria-label', `Passo ${i + 1} de ${N}: ${b.querySelector('.world__passo-titulo')?.textContent ?? ''}`);
-  });
-  const goTo = (i: number) => {
-    if (!trigger) return;
-    const t = (timing.starts[i]! + 0.6 * timing.lens[i]!) / timing.total;
-    const y = trigger.start + (trigger.end - trigger.start) * t;
-    const lenis = getLenis();
-    if (lenis) lenis.scrollTo(y, { duration: 1.2 });
-    else window.scrollTo({ top: y, behavior: 'smooth' });
+  let anuncioTimer = 0;
+  const setActive = (i: number) => {
+    if (i === active) return;
+    const first = active < 0;
+    active = i;
+    passos.forEach((li, k) => li.classList.toggle('is-active', k === i));
+    buttons.forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+    if (first || !anuncio) return;
+    window.clearTimeout(anuncioTimer);
+    anuncioTimer = window.setTimeout(() => (anuncio.textContent = `${i + 1} de ${N}: ${passos[i]!.dataset.titulo}`), 350);
   };
-  const onStepClick = (e: Event) => goTo(buttons.indexOf(e.currentTarget as HTMLElement));
-  const onStepKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
+  cleanups.push(() => window.clearTimeout(anuncioTimer));
+  let selo: Selo | null = null;
+  const setSelo = (s: Selo) => {
+    if (s === selo) return;
+    selo = s;
+    nota.textContent = notas[s];
+    barSelo.textContent = selos[s === 'ilustracao' ? 'real' : s];
+    barSelo.classList.toggle('is-ilustrativo', s === 'ilustrativo');
+  };
+  /** Tela do passo i na fração f dele. Antes do passo 3, a do Brasil espera embaixo do globo. */
+  const setTela = (i: number, f: number, entradas = ENTRADAS) => {
+    const list = telasDe[i]!;
+    if (!list.length) return screens.show(0, screens.current > 0);
+    const at = entradas[list.length]!;
+    let k = 0;
+    while (k < list.length - 1 && f >= at[k + 1]!) k++;
+    screens.show(list[k]!, true);
+  };
+  const setSeloDe = (globo: boolean) => setSelo(globo ? 'ilustracao' : ((layers[Math.max(0, screens.current)]!.dataset.selo as Selo) ?? 'real'));
+
+  let navigate = (_i: number) => {};
+  const onClick = (e: Event) => navigate(buttons.indexOf(e.currentTarget as HTMLButtonElement));
+  const onKey = (e: KeyboardEvent) => {
+    const i = buttons.indexOf(e.currentTarget as HTMLButtonElement);
+    const n =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (i + 1) % N
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (i - 1 + N) % N
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? N - 1
+      : -1;
+    if (n < 0) return;
     e.preventDefault();
-    goTo(buttons.indexOf(e.currentTarget as HTMLElement));
+    buttons[n]!.focus({ preventScroll: true });
+    navigate(n);
   };
   buttons.forEach((b) => {
-    b.addEventListener('click', onStepClick);
-    b.addEventListener('keydown', onStepKey);
+    b.addEventListener('click', onClick);
+    b.addEventListener('keydown', onKey);
   });
   cleanups.push(() =>
     buttons.forEach((b) => {
-      b.removeEventListener('click', onStepClick);
-      b.removeEventListener('keydown', onStepKey);
+      b.removeEventListener('click', onClick);
+      b.removeEventListener('keydown', onKey);
     }),
   );
 
-  const placeMarker = (i: number) => {
-    const li = steps[i];
-    if (!li) return;
-    Object.assign(marker.style, { top: `${li.offsetTop}px`, left: `${li.offsetLeft}px`, width: `${li.offsetWidth}px`, height: `${li.offsetHeight}px` });
-  };
-  const setActive = (i: number) => {
-    if (i === active) return;
-    const prev = active;
-    active = i;
-    steps.forEach((li, k) => li.classList.toggle('is-active', k === i));
-    buttons.forEach((b, k) => (k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
-    if (prev < 0) placeMarker(i);
-    else {
-      const state = Flip.getState(marker);
-      requestAnimationFrame(() => {
-        placeMarker(i);
-        Flip.from(state, { duration: motion.duration.base, ease: motion.ease.out });
-      });
-      window.setTimeout(() => placeMarker(active), 520);
-    }
-  };
-  const setSelo = (s: Selo) => {
-    if (s === current) return;
-    current = s;
-    nota.textContent = notas[s];
-    barSelo.textContent = SELOS[s === 'ilustracao' ? 'real' : s];
-    barSelo.classList.toggle('is-ilustrativo', s === 'ilustrativo');
-  };
-
-  /* ── Globo ilustrado ───────────────────────────────────────────────── */
+  /* ── Globo: carregamento por proximidade e giro ocioso ──────────────── */
   let globe: Globe | null = null;
-  let boxes = { canvas: new DOMRect(), palco: new DOMRect(), screen: new DOMRect() };
-  const measure = () => {
-    globe?.resize();
-    boxes = { canvas: globeCanvas.getBoundingClientRect(), palco: palco.getBoundingClientRect(), screen: screen.getBoundingClientRect() };
-  };
-  let drift = 0; // giro ocioso (graus), só no passo 1
-  let lastTime = 0;
-
-  const viewAt = (t: number): GlobeView => {
-    const { lightLen, starts, lens } = timing;
-    const c = boxes.canvas;
-    const p = boxes.palco;
-    const s = boxes.screen;
-    // posição base: centro da área da moldura (o palco), relativo ao canvas
-    const baseX = p.left - c.left + p.width * 0.5;
-    const baseY = p.top - c.top + p.height * 0.5;
-    const r1 = Math.min(p.height * 0.42, p.width * 0.36);
-    // nascimento: sobe de dentro do arco de luz
-    const born = smooth((t - 0.3 * lightLen) / (0.7 * lightLen));
-    const s2 = smooth((t - starts[1]!) / (0.5 * lens[1]!));
-    const { a, b } = matchSpan();
-    const m = smooth((t - a) / (b - a));
-    const r2 = r1 * 1.15;
-    // alvo do encaixe: o globo da captura real, dentro da tela da moldura
-    const tx = s.left - c.left + encaixe.x * s.width;
-    const ty = s.top - c.top + encaixe.y * s.height;
-    const tr = encaixe.r * s.width;
-    const lon1 = -96 + 70 * smooth((t - starts[0]!) / lens[0]!) + drift * (1 - s2);
-    const lat1 = 6;
-    const lonB = mixLon(lon1, encaixe.lon, s2);
-    const latB = mix(lat1, encaixe.lat, s2);
-    const frame = smooth((t - (a + 0.45 * (b - a))) / (0.35 * (b - a)));
-    return {
-      cx: m > 0 ? mix(baseX, tx, m) : baseX,
-      cy: mix(baseY + (1 - born) * p.height * 0.55, ty, m),
-      r: mix(mix(r1 * (0.86 + 0.14 * born), r2, s2), tr, m),
-      lon: lonB,
-      lat: latB,
-      alpha: born * (1 - smooth((t - (a + 0.8 * (b - a))) / (0.2 * (b - a)))),
-      brasil: s2,
-      cidade: smooth((t - (starts[1]! + 0.3 * lens[1]!)) / (0.25 * lens[1]!)),
-      clip: frame > 0 ? clipTo(s.left - c.left, s.top - c.top, s.width, s.height, (1 - frame) * Math.max(c.width, c.height)) : null,
-    };
-  };
-  const clipTo = (x: number, y: number, w: number, h: number, pad: number) => ({ x: x - pad, y: y - pad, w: w + 2 * pad, h: h + 2 * pad, radius: 0 });
-  const drawGlobe = () => {
-    if (!globe || !tl) return;
-    const t = tl.time();
-    lastTime = t;
-    if (t > matchSpan().b + 0.01) {
-      globe.draw({ cx: 0, cy: 0, r: 0, lon: 0, lat: 0, alpha: 0, brasil: 0, cidade: 0 });
-      return;
-    }
-    globe.draw(viewAt(t));
-  };
-
-  // Giro ocioso no passo 1 (rAF só com a seção na tela, a aba visível e o globo à mostra)
-  let raf = 0;
+  let loading = false;
+  let drift = 0; // graus
+  let girando = false; // o giro ocioso vale neste ponto da cena
   let visible = false;
+  let raf = 0;
   let prevNow = 0;
+  let vista: () => GlobeView | null = () => null;
+  const VAZIO: GlobeView = { cx: 0, cy: 0, r: 0, lon: 0, lat: 0, alpha: 0, brasil: 0, cidade: 0 };
+  let apagado = false;
+  const drawGlobe = () => {
+    const v = vista();
+    if (!globe || (!v && apagado)) return;
+    apagado = !v;
+    globe.draw(v ?? VAZIO);
+    // cantos arredondados da moldura, só quando não resta globo fora dela
+    const c = v?.clip;
+    canvas.style.clipPath = c && c.fora < 0.02 ? `inset(${c.y}px ${canvas.clientWidth - c.x - c.w}px ${canvas.clientHeight - c.y - c.h}px ${c.x}px round 0 0 19px 19px)` : '';
+  };
   const spin = (now: number) => {
     raf = 0;
-    if (!visible || document.hidden || !globe || !tl) return;
+    if (!visible || document.hidden || !globe) return;
     const dt = prevNow ? Math.min(0.05, (now - prevNow) / 1000) : 0;
     prevNow = now;
-    if (lastTime < timing.starts[1]! + timing.lens[1]! * 0.5) {
-      drift += dt * 4; // 4°/s
+    if (girando) {
+      drift = (drift + dt * 4) % 360; // 4°/s
       drawGlobe();
     }
     raf = requestAnimationFrame(spin);
   };
   const startSpin = () => {
-    if (!raf) {
-      prevNow = 0;
-      raf = requestAnimationFrame(spin);
-    }
+    if (raf) return;
+    prevNow = 0;
+    raf = requestAnimationFrame(spin);
   };
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting && !globe) void loadGlobe();
-        if (e.target === pin) {
-          visible = e.isIntersecting;
-          if (visible) startSpin();
-        }
-      }
-    },
-    { rootMargin: '100% 0px' },
-  );
-  io.observe(pin);
-  const onVis = () => !document.hidden && visible && startSpin();
-  document.addEventListener('visibilitychange', onVis);
-  cleanups.push(() => {
-    io.disconnect();
-    cancelAnimationFrame(raf);
-    document.removeEventListener('visibilitychange', onVis);
-    globe?.destroy();
-  });
-  let loading = false;
   async function loadGlobe() {
     if (loading) return;
     loading = true;
     try {
-      // Fase 5.5: Three.js em B1/B2 com WebGL (no gl-budget), globo 2D atual como reserva (globe-select.ts)
+      // Three.js em B1/B2 com WebGL (no gl-budget), globo 2D como reserva (globe-select.ts)
       const { createWorldGlobe } = await import('./globe-select');
-      globe = await createWorldGlobe(globeCanvas!, { dprMax: 1.5 });
-      measure();
+      globe = await createWorldGlobe(canvas!, { dprMax: 1.5 });
+      apagado = false;
       drawGlobe();
       if (visible) startSpin();
     } catch (err) {
-      // sem o globo, a seção continua: a legenda e as telas reais seguem
+      // sem o globo a seção continua: títulos, textos e telas reais seguem
       console.warn('[world] globo ilustrado indisponível', err);
     }
   }
+  const perto = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (perto.disconnect(), void loadGlobe(), screens.prepare()), { rootMargin: '250% 0px' });
+  const naTela = new IntersectionObserver((e) => {
+    visible = e[e.length - 1]!.isIntersecting;
+    if (visible) startSpin();
+  });
+  perto.observe(pin);
+  naTela.observe(pin);
+  const onVis = () => !document.hidden && visible && startSpin();
+  document.addEventListener('visibilitychange', onVis);
+  cleanups.push(() => {
+    perto.disconnect();
+    naTela.disconnect();
+    cancelAnimationFrame(raf);
+    document.removeEventListener('visibilitychange', onVis);
+    globe?.destroy();
+  });
 
-  /** `boost`: no celular a tela é pequena, então a câmera se aproxima mais. */
-  const cameraFor = (cam: Camera, boost = 1) => {
-    const c = { ...cam, scale: 1 + (cam.scale - 1) * boost + (boost > 1 ? 0.15 : 0) };
-    const lim = ((c.scale - 1) / 2) * 100;
-    const clamp = (v: number) => Math.max(-lim, Math.min(lim, v));
-    return { scale: c.scale, xPercent: clamp(-(c.x - 0.5) * c.scale * 100), yPercent: clamp(-(c.y - 0.5) * c.scale * 100) };
+  const opacity = (el: HTMLElement, v: number) => {
+    el.style.opacity = v.toFixed(3);
+    el.style.visibility = v > 0.004 ? 'visible' : 'hidden';
   };
+  const limpar = () => {
+    [intro, device, legenda, indice, ...passos, ...partes.flatMap((p) => [p.n, p.texto])].forEach((el) => {
+      el.style.opacity = el.style.visibility = el.style.transform = '';
+    });
+    barras.forEach((b) => (b.style.transform = ''));
+    canvas.style.clipPath = '';
+    vista = () => null;
+    girando = false;
+  };
+  const heading = (s: string) => intro.querySelector<HTMLElement>(s)!;
+  const textos = () => ({ eyebrow: createTextBlur(heading('.section-heading__eyebrow')), lead: createTextBlur(heading('.section-heading__lead')), passos: partes.map((p) => createTextBlur(p.texto)) });
 
-  /* ── Linha do tempo ──────────────────────────────────────────────────── */
+  let trigger: ScrollTrigger | undefined;
+  let destino: () => number | null = () => null;
+  let titulos: Title3D[] = [];
   const mm = gsap.matchMedia();
-  mm.add({ mobile: '(max-width: 767px)', desktop: '(min-width: 768px)' }, (ctx) => {
-    const mobile = !!ctx.conditions?.mobile;
-    const cfg = mobile ? WORLD_LIGHT.mobile : WORLD_LIGHT.desktop;
-    light.setOptions({ wavePosition: cfg.wavePosition, waveWidth: cfg.waveWidth, waveHeight: cfg.waveHeight });
-    timing = computeTiming(cfg.lightLength, cfg.stepLength);
-    const { lightLen, starts, lens, total } = timing;
-    const blur = `blur(${motion.reveal.blur}px)`;
-    const proxy = { p: 0 };
 
-    const timeline = gsap.timeline({
-      defaults: { ease: 'none' },
-      onUpdate: () => {
-        const t = timeline.time();
-        let i = 0;
-        while (i < N - 1 && t >= starts[i + 1]!) i++;
-        setActive(i);
-        // selo/nota: a camada visível agora (antes do encaixe, a ilustração)
-        const { a, b } = matchSpan();
-        if (t < a + 0.8 * (b - a)) setSelo('ilustracao');
-        else {
-          let sel: Selo = 'real';
-          for (const l of layers) if (Number(l.dataset.start) <= t) sel = (l.dataset.selo as Selo) ?? 'real';
-          setSelo(sel);
-        }
-        drawGlobe();
-      },
-      scrollTrigger: {
-        trigger: pin,
-        start: 'top top',
-        end: () => `+=${total * window.innerHeight}`,
-        pin: true,
-        scrub: motion.light.scrub,
-        invalidateOnRefresh: true,
-        onRefresh: () => {
-          measure();
-          drawGlobe();
-        },
-      },
+  /* ── Desktop: a sequência presa ─────────────────────────────────────── */
+  mm.add('(min-width: 1024px)', () => {
+    const cfg = WORLD_LIGHT.desktop;
+    const { sobre, abertura, encaixe: E } = cfg;
+    const inicio: number[] = [];
+    let total: number = abertura;
+    cfg.passos.forEach((d) => {
+      inicio.push(total);
+      total += d;
     });
-    tl = timeline;
-    trigger = timeline.scrollTrigger;
-
-    const L = lightLen * R;
-    timeline
-      .to(proxy, { p: 1, duration: L, onUpdate: () => light.setProgress(proxy.p) }, 0)
-      .to(intro, { autoAlpha: 0, y: -motion.reveal.distance, filter: blur, duration: (outB - outA) * L }, outA * L)
-      .fromTo(stage, { autoAlpha: 0, y: motion.reveal.distance, filter: blur }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: (inB - inA) * L }, inA * L);
-
-    // Encaixe: a moldura aparece em volta do globo, a ilustração sai e a captura "Brasil" assume.
-    const { a, b } = matchSpan();
-    const mlen = b - a;
-    timeline
-      .fromTo(device, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 * mlen }, a + 0.4 * mlen)
-      .to(caption, { autoAlpha: 0, duration: 0.25 * mlen }, a + 0.3 * mlen);
-
-    // Camadas: posição de cada uma no seu passo
-    const byStep = new Map<number, HTMLElement[]>();
-    layers.forEach((l) => {
-      const s = Number(l.dataset.passo);
-      byStep.set(s, [...(byStep.get(s) ?? []), l]);
-    });
-    const kanban = layers[layers.length - 1]!;
-    let first = true;
-    for (const [s, ls] of byStep) {
-      const sub = lens[s]! / ls.length;
-      ls.forEach((layer, k) => {
-        const st = starts[s]! + k * sub;
-        const isKanban = layer === kanban;
-        const img = layer.querySelector<HTMLElement>('.world__img');
-        const camRaw = layer.dataset.camera ? (JSON.parse(layer.dataset.camera) as Camera) : null;
-        if (first) {
-          // o encaixe: a primeira tela real surge sob o globo que se apaga
-          layer.dataset.start = String(a + 0.8 * mlen);
-          timeline.fromTo(layer, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 * mlen }, a + 0.72 * mlen);
-          first = false;
-        } else {
-          const wipeAt = isKanban ? st + 0.15 * sub : st;
-          layer.dataset.start = String(wipeAt);
-          timeline.fromTo(
-            layer,
-            { autoAlpha: 1, clipPath: 'inset(100% 0% 0% 0%)' },
-            { clipPath: 'inset(0% 0% 0% 0%)', duration: (isKanban ? 0.22 : 0.18) * sub, ease: 'power2.inOut' },
-            wipeAt,
-          );
-        }
-        if (camRaw && img) {
-          const cam = cameraFor(camRaw, mobile ? 1.35 : 1);
-          const camAt = isKanban ? st + 0.62 * sub : st + 0.2 * sub;
-          const camLen = isKanban ? 0.33 * sub : 0.62 * sub;
-          timeline.fromTo(img, { scale: 1, xPercent: 0, yPercent: 0 }, { ...cam, duration: camLen, ease: 'power1.inOut', immediateRender: false }, camAt);
-        }
-        if (isKanban) {
-          // World → CRM: o ponto sai do estabelecimento no mapa e pousa na coluna "Novo lead" (MotionPath)
-          const path = { path: rastro, align: rastro, alignOrigin: [0.5, 0.5] as [number, number] };
-          timeline
-            .set(voo, { autoAlpha: 1 }, st)
-            .fromTo([ponto, pontoHalo], { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.08 * sub, ease: 'back.out(2)' }, st)
-            .fromTo(rastro, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45 * sub, ease: 'power1.inOut' }, st + 0.08 * sub)
-            .to([ponto, pontoHalo], { motionPath: path, duration: 0.45 * sub, ease: 'power1.inOut' }, st + 0.08 * sub)
-            .fromTo(alvo, { scale: 0.4, autoAlpha: 1, transformOrigin: '50% 50%' }, { scale: 3.2, autoAlpha: 0, duration: 0.14 * sub, immediateRender: false }, st + 0.52 * sub)
-            .to([ponto, pontoHalo, rastro], { autoAlpha: 0, duration: 0.08 * sub }, st + 0.58 * sub);
-        }
-      });
+    const E1 = inicio[2]!;
+    const E0 = E1 - E;
+    const [T0, T1, T2, T3] = cfg.titulo;
+    // sem a sequência presa da Platform não há sobreposição
+    if (document.querySelector('.platform.is-pin')) {
+      section.style.setProperty('--sobre', String(1 + sobre));
+      section.classList.add('is-sobre');
     }
-    timeline.set(voo, { autoAlpha: 0 }, 0).to({}, { duration: 0.0001 }, total);
+    section.classList.add('is-pin');
+    screens.setMobile(false);
 
-    measure();
-    drawGlobe();
-    return () => {
-      tl = undefined;
-      gsap.set([intro, stage, device, caption, voo, ponto, pontoHalo, rastro, alvo, ...layers, ...layers.flatMap((l) => Array.from(l.querySelectorAll('.world__img')))], {
-        clearProps: 'all',
+    const blur = textos();
+    const tMundo = createTitle3D(h2, frente, atras);
+    const tPassos = partes.map((p, i) => createTitle3D(p.titulo, frente, i < 2 ? atras : null));
+    titulos = [tMundo, ...tPassos];
+    const camadas = createDepthLayers(ceu, { drive: 'external', amount: -14 });
+
+    let W = 1;
+    let H = 1;
+    let palco = new DOMRect();
+    let tela = new DOMRect();
+    const measure = () => {
+      globe?.resize();
+      const o = pin.getBoundingClientRect();
+      const rel = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return new DOMRect(r.left - o.left, r.top - o.top, r.width, r.height);
+      };
+      W = o.width;
+      H = o.height;
+      palco = rel(device.querySelector<HTMLElement>('.device')!);
+      tela = rel(box);
+      screens.measure();
+      titulos.forEach((x) => x.measure());
+    };
+
+    /** Globo inteiro da abertura e o dos passos 1 e 2 (na área da moldura). */
+    const rA = () => Math.min(H * 0.335, W * 0.24);
+    const rP = () => Math.min(H * 0.4, palco.width * 0.42);
+    const globo = (t: number): GlobeView | null => {
+      if (t > E1 + 0.01) return null;
+      const r0 = 1.15 * Math.max(W, H * 1.3);
+      const [a0, a1] = cfg.afasta;
+      const ra = rA();
+      const cyA = H * 0.47;
+      // passagem: a borda de cima do planeta e o raio andam juntos; o centro sai deles
+      const topo = keys(t, [[0, 1.26], [0.16, 0.94], [0.5, 0.46], [a1, (cyA - ra) / H]]) * H;
+      let r = r0 * Math.pow(ra / r0, ease(t, a0, a1));
+      let cy = topo + r;
+      let cx = W / 2;
+      // passos 1 e 2: vai para a área da moldura e se aproxima da América do Sul
+      const p = ease(t, abertura - 0.05, abertura + 0.4);
+      const s2 = ease(t, inicio[1]!, inicio[1]! + 1.15);
+      cx = mix(cx, palco.left + palco.width / 2, p);
+      cy = mix(cy, palco.top + palco.height / 2 + 6, p);
+      r = mix(r, rP() * (1 + 0.14 * s2), p);
+      // encaixe com o globo da captura real
+      const m = ease(t, E0, E0 + 0.68 * E);
+      const alvo = screens.place(0, encaixe);
+      cx = mix(cx, tela.left + alvo.x, m);
+      cy = mix(cy, tela.top + alvo.y, m);
+      r = mix(r, encaixe.r * alvo.w, m);
+      const lon1 = keys(t, [[0, -230], [a1, -118], [abertura, -96], [inicio[1]!, -72]]) + drift;
+      girando = t < inicio[1]! + 0.02 && t >= 0;
+      // a moldura já está à vista quando o que sobra do globo fora dela some
+      const fora = 1 - ease(t, E0 + 0.5 * E, E0 + 0.72 * E);
+      return {
+        cx,
+        cy,
+        r,
+        lon: mixLon(lon1, encaixe.lon, s2),
+        lat: mix(keys(t, [[0, 24], [a1, 6]]), encaixe.lat, s2),
+        alpha: lin(t, 0, 0.05) * (1 - ease(t, E0 + 0.76 * E, E1)),
+        brasil: s2,
+        cidade: ease(t, inicio[1]! + 0.5, inicio[1]! + 0.9),
+        borda: mix(1, 0.4, ease(t, a0 + 0.3, a1)) * (1 - ease(t, E0, E0 + 0.5 * E)),
+        pontos: 1 - 0.5 * ease(t, T1 - 0.2, T1) * (1 - ease(t, T2, T3)),
+        clip: t > E0 + 0.5 * E ? { x: tela.left, y: tela.top, w: tela.width, h: tela.height, fora } : null,
+      };
+    };
+
+    /** Entrada e saída do título de um passo (alturas de tela a partir do começo dele). */
+    const janela = (i: number) => {
+      const a = inicio[i]!;
+      const fim = i === 1 ? E0 - 0.02 : i < N - 1 ? inicio[i + 1]! : total + 9;
+      return { a, pronto: a + (i < 2 ? 0.27 : 0.2), sai: fim - (i === 1 ? 0.08 : 0.1), fim };
+    };
+    const renderTitulos = (t: number, g: GlobeView | null) => {
+      const c = g ?? { cx: W / 2, cy: H / 2, r: rP() };
+      if (t < T0 - 0.02 || t > T3 + 0.02) tMundo.hide();
+      else if (t < T2) tMundo.ring({ phi: mix(205, 0, ease(t, T0, T1 - 0.1)), land: lin(t, T1 - 0.2, T1), cx: c.cx, cy: c.cy, r: c.r, alpha: lin(t, T0, T0 + 0.08) });
+      else tMundo.ring({ phi: -205 * ease(t, T2, T3), land: 1 - lin(t, T2, T2 + 0.05), cx: c.cx, cy: c.cy, r: c.r, alpha: 1 - lin(t, T3 - 0.05, T3) });
+      tPassos.forEach((x, i) => {
+        const { a, pronto, sai, fim } = janela(i);
+        if (t < a || t >= fim) return x.hide();
+        if (t >= sai) return x.depth(1 - lin(t, sai, fim), -1);
+        if (i < 2) x.ring({ phi: mix(210, -12, ease(t, a, pronto - 0.03)), land: lin(t, pronto - 0.13, pronto), cx: c.cx, cy: c.cy, r: c.r, alpha: lin(t, a, a + 0.05) });
+        else x.depth(lin(t, a, pronto));
       });
+    };
+
+    const render = (t: number) => {
+      const g = globo(t);
+      vista = () => globo(t);
+      drawGlobe();
+      renderTitulos(t, g);
+      camadas.setProgress(t / total);
+      ceu.style.opacity = lin(t, 0.1, 0.6).toFixed(3);
+
+      // abertura
+      const some = lin(t, T2, T3 - 0.02);
+      opacity(intro, t < T0 ? 0 : 1 - some);
+      const selo2 = intro.querySelector<HTMLElement>('.badge');
+      if (selo2) selo2.style.opacity = lin(t, T1 - 0.02, T1 + 0.08).toFixed(3);
+      blur.eyebrow.setProgress(lin(t, T1 - 0.18, T1));
+      blur.lead.setProgress(lin(t, T1 - 0.1, T1 + 0.12));
+
+      // passo ativo
+      let i = 0;
+      while (i < N - 1 && t >= inicio[i + 1]!) i++;
+      const f = clamp01((t - inicio[i]!) / cfg.passos[i]!);
+      setActive(i);
+      setTela(i, f);
+      setSeloDe(t < E1 - 0.1 * E);
+      barras.forEach((b, j) => (b.style.transform = `scaleX(${t < abertura ? 0 : j < i ? 1 : j > i ? 0 : f})`));
+      opacity(indice, lin(t, abertura, abertura + 0.12));
+      passos.forEach((li, k) => {
+        const { a, sai, fim } = janela(k);
+        const on = t >= a && t < fim;
+        li.style.visibility = on ? 'visible' : 'hidden';
+        if (!on) return;
+        const fora = 1 - lin(t, sai, fim);
+        const { n, texto } = partes[k]!;
+        n.style.opacity = (lin(t, a, a + 0.1) * fora).toFixed(3);
+        texto.style.opacity = fora.toFixed(3);
+        const at = k < 2 ? 0.22 : 0.06; // nos passos do globo, o título pousa antes
+        blur.passos[k]!.setProgress(lin(t, a + at, a + at + 0.2));
+        n.style.transform = `translateY(${(26 * (1 - ease(t, a, a + 0.2)) - 10 * (1 - fora)).toFixed(1)}px)`;
+        texto.style.transform = `translateY(${(48 * (1 - ease(t, a + at, a + at + 0.22)) + 12 * (1 - fora)).toFixed(1)}px)`;
+      });
+
+      // moldura: inteira antes de o globo se limitar a ela
+      const d = ease(t, E0 + 0.12 * E, E0 + 0.46 * E);
+      opacity(device, d);
+      opacity(legenda, lin(t, 0.55, 0.75) * (1 - lin(t, E1 - 0.24 * E, E1)));
+    };
+
+    const update = (self: ScrollTrigger) => {
+      const t = self.progress * total;
+      const antes = self.scroll() < self.start;
+      section.classList.toggle('is-oculta', antes);
+      section.classList.toggle('is-cheia', t >= 0.86 * sobre);
+      render(antes ? 0 : t);
+    };
+    trigger = ScrollTrigger.create({
+      trigger: pin,
+      start: 'top top',
+      end: () => `+=${total * vh()}`,
+      pin: true,
+      invalidateOnRefresh: true,
+      onUpdate: update,
+      onToggle: update,
+      onRefresh: (self) => {
+        measure();
+        update(self);
+      },
+    });
+    destino = () => (trigger ? trigger.start + cfg.ancora * vh() : null);
+    // para onde o clique leva: título parado e, com mais de uma tela, a principal
+    const PARADA = [0.62, 0.52, 0.62, 0.55, 0.62, 0.72];
+    navigate = (i) => {
+      if (!trigger) return;
+      const y = trigger.start + (inicio[i]! + PARADA[i]! * cfg.passos[i]!) * vh();
+      const lenis = getLenis();
+      if (lenis) lenis.scrollTo(y, { duration: 1.2 });
+      else window.scrollTo({ top: y, behavior: 'smooth' });
+    };
+    void document.fonts?.ready.then(() => requestRefresh());
+    requestRefresh();
+
+    return () => {
+      trigger?.kill();
+      trigger = undefined;
+      destino = () => null;
+      navigate = () => {};
+      titulos.forEach((x) => x.destroy());
+      titulos = [];
+      [blur.eyebrow, blur.lead, ...blur.passos].forEach((b: TextBlur) => b.revert());
+      camadas.destroy();
+      ceu.style.opacity = '';
+      section.classList.remove('is-pin', 'is-sobre', 'is-oculta', 'is-cheia');
+      section.style.removeProperty('--sobre');
+      limpar();
+    };
+  });
+
+  /* ── Celular e tablet: fluxo normal, com o globo e as telas presos no alto ── */
+  mm.add('(max-width: 1023px)', () => {
+    screens.setMobile(true);
+    const deitado = matchMedia('(orientation: landscape) and (max-height: 600px)');
+    const blur = textos();
+    const fontes = [h2, ...partes.map((p) => p.titulo)];
+    titulos = fontes.map((el, i) => createTitle3D(el, i ? passos[i - 1]! : intro));
+    let topos: number[] = []; // topo de cada título, na página
+    let linha: number[] = []; // rolagem em que o passo vira o ativo
+    let topoSecao = 0;
+    let fimPassos = 0;
+    let base = 0;
+    let c = new DOMRect();
+    let palco = new DOMRect();
+    let tela = new DOMRect();
+
+    const measure = (scroll: number) => {
+      globe?.resize();
+      const o = canvas.getBoundingClientRect();
+      const rel = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return new DOMRect(r.left - o.left, r.top - o.top, r.width, r.height);
+      };
+      c = o;
+      palco = rel(device.querySelector<HTMLElement>('.device')!);
+      tela = rel(box);
+      base = parseFloat(getComputedStyle(view).top) + (deitado.matches ? 0 : view.offsetHeight);
+      topoSecao = section.getBoundingClientRect().top + scroll;
+      topos = fontes.map((el) => el.getBoundingClientRect().top + scroll);
+      linha = topos.slice(1).map((y) => y - base - (vh() - base) * 0.62);
+      fimPassos = passos[N - 1]!.getBoundingClientRect().bottom + scroll - vh() * 0.75;
+      screens.measure();
+      titulos.forEach((x) => x.measure());
+    };
+
+    const update = (self: ScrollTrigger) => {
+      const s = self.scroll();
+      const alt = vh();
+      const entra = lin(s, topoSecao - alt, topoSecao - alt * 0.02);
+      let i = 0;
+      while (i < N - 1 && s >= linha[i + 1]!) i++;
+      const f = lin(s, linha[i]!, i < N - 1 ? linha[i + 1]! : Math.max(linha[i]! + 1, fimPassos));
+      setActive(i);
+      setTela(i, f, ENTRADAS_MOB);
+      const E1 = linha[2]!;
+      const E0 = E1 - Math.min(alt * 0.34, (E1 - linha[1]!) * 0.6);
+      setSeloDe(s < E1 - alt * 0.03);
+
+      const globo = (): GlobeView | null => {
+        if (s > E1 + 2) return null;
+        const w = palco.width;
+        const r1 = Math.min(w * 0.42, palco.height * 0.43);
+        const r0 = 1.25 * Math.max(c.width, alt * 0.55);
+        const s2 = ease(s, linha[1]! - alt * 0.1, E0);
+        const m = ease(s, E0, mix(E0, E1, 0.66));
+        const alvo = screens.place(0, encaixe);
+        const cx0 = palco.left + w / 2;
+        // chega como horizonte (borda no alto da faixa) e se afasta até caber
+        const r = r0 * Math.pow(r1 / r0, ease(entra, 0.3, 1));
+        const topo = keys(entra, [[0, palco.top + palco.height * 0.02], [0.5, palco.top + palco.height * 0.1], [1, palco.top + palco.height / 2 - r1]]);
+        const lon1 = keys(s, [[topoSecao - alt, -200], [topoSecao, -96], [Math.max(topoSecao + 1, linha[1]! - alt * 0.1), -72]]) + drift;
+        girando = s2 <= 0.001;
+        return {
+          cx: mix(cx0, tela.left + alvo.x, m),
+          cy: mix(topo + r, tela.top + alvo.y, m),
+          r: mix(r * (1 + 0.1 * s2), encaixe.r * alvo.w, m),
+          lon: mixLon(lon1, encaixe.lon, s2),
+          lat: mix(6, encaixe.lat, s2),
+          alpha: 1 - ease(s, mix(E0, E1, 0.76), E1),
+          brasil: s2,
+          cidade: ease(s2, 0.6, 1),
+          borda: mix(1, 0.4, ease(entra, 0.4, 1)) * (1 - m),
+          clip: s > mix(E0, E1, 0.5) ? { x: tela.left, y: tela.top, w: tela.width, h: tela.height, fora: 1 - ease(s, mix(E0, E1, 0.5), mix(E0, E1, 0.72)) } : null,
+        };
+      };
+      vista = globo;
+      drawGlobe();
+      const d = ease(s, mix(E0, E1, 0.12), mix(E0, E1, 0.46));
+      opacity(device, d);
+      opacity(legenda, lin(entra, 0.75, 1) * (1 - lin(s, mix(E0, E1, 0.1), mix(E0, E1, 0.5))));
+
+      // textos: cada um entra ao subir da base da tela
+      const sobe = (y: number, de: number, ate: number) => lin(s, y - alt * de, y - alt * ate);
+      titulos.forEach((x, k) => {
+        const p = sobe(topos[k]!, 0.99, 0.76);
+        x.depth(p);
+        if (k) blur.passos[k - 1]!.setProgress(lin(p, 0.35, 1));
+        else {
+          blur.eyebrow.setProgress(lin(p, 0, 0.6));
+          blur.lead.setProgress(lin(p, 0.4, 1));
+        }
+      });
+    };
+    trigger = ScrollTrigger.create({
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
+      onUpdate: update,
+      onToggle: update,
+      onRefresh: (self) => {
+        measure(self.scroll());
+        update(self);
+      },
+    });
+    void document.fonts?.ready.then(() => requestRefresh());
+    requestRefresh();
+    return () => {
+      trigger?.kill();
+      trigger = undefined;
+      titulos.forEach((x) => x.destroy());
+      titulos = [];
+      [blur.eyebrow, blur.lead, ...blur.passos].forEach((b) => b.revert());
+      limpar();
     };
   });
   cleanups.push(() => mm.revert());
-
-  const onResize = () => active >= 0 && placeMarker(active);
-  window.addEventListener('resize', onResize);
-  cleanups.push(() => window.removeEventListener('resize', onResize));
+  cleanups.push(pinAnchor('world', () => destino()));
 
   if (import.meta.env.DEV)
     (window as unknown as { __world: unknown }).__world = {
@@ -433,17 +585,20 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       get trigger() {
         return trigger;
       },
-      get timing() {
-        return timing;
-      },
       get globe() {
         return globe;
       },
-      light,
-      goTo,
+      get titulos() {
+        return titulos;
+      },
+      get vista() {
+        return vista();
+      },
+      screens,
+      cfg: WORLD_LIGHT.desktop,
     };
 
-  return () => cleanups.forEach((c) => c());
+  return () => cleanups.forEach((x) => x());
 }
 
 /** Movimento reduzido / sem pin: o globo ilustrado parado (Brasil de frente), desenhado quando a seção chega perto. */

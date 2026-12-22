@@ -1,48 +1,32 @@
 /* ------------------------------------------------------------------ */
-/* GAPCORE Platform                                                    */
-/* Sem movimento (sem JS ou reduzido): lista vertical com as telas.    */
-/* html.motion: um pin com luz de abertura, moldura e 6 passos.        */
+/* GAPCORE Platform (Ajuste 5.5.3)                                     */
+/* Sem movimento (sem JS ou reduzido): lista vertical com as capturas. */
+/* html.motion, ≥ 1024 px: sequência presa, começa sobre Soluções.     */
+/* html.motion, < 1024 px: tela presa no alto, textos em fluxo.        */
 /* ------------------------------------------------------------------ */
 
-.platform { padding-block: 0; background: var(--c-black); }
-
+.platform {
+  position: relative;
+  z-index: 2; /* por cima de Soluções na passagem */
+  padding-block: 0;
+  background: var(--c-after);
+}
 .platform__pin {
   position: relative;
   isolation: isolate;
   padding-block: var(--s-10) var(--s-8);
-  /* Sem movimento: já na cor final da luz, com um brilho estático no topo. */
-  background:
-    radial-gradient(70% 50% at 50% 0%, rgb(123 44 191 / 0.25), transparent 70%),
-    var(--c-after);
+  background: radial-gradient(70rem 40rem at 50% 0%, rgb(123 44 191 / 0.25), transparent 70%);
 }
-.platform__light {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  display: none;
-  width: 100%;
-  height: 100%;
-  visibility: hidden;
-  pointer-events: none;
-}
-
+.platform__luz,
+.platform__halo,
+.platform__horizonte { display: none; position: absolute; pointer-events: none; }
+.platform__light { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .platform__intro .section-heading { margin-bottom: var(--s-8); }
+.platform__stage { max-width: calc(var(--container) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 
-/* Moldura principal e marcador: só no palco com movimento. */
+/* Moldura com os vídeos e índice: só com movimento. */
 .platform__view,
-.platform__marker { display: none; }
-
-.platform__kicker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  margin-bottom: var(--s-3);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--c-text-2);
-}
-.platform__kicker-mod { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--c-text); }
+.platform__indice { display: none; }
 
 .platform__chip {
   padding: 0.125rem var(--s-3);
@@ -78,187 +62,168 @@
   box-shadow: 0 0 0 1px var(--c-line-strong);
 }
 /* O botão de tema só funciona com JS. */
-html:not(.js) .platform__tema { display: none; }
+html:not(.js) .platform__tema,
+.platform__tema[hidden] { display: none; }
+/* Pausar | reproduzir */
+.platform__play-ico { width: 0.6rem; height: 0.7rem; background: linear-gradient(90deg, currentColor 35%, transparent 35% 65%, currentColor 65%); }
+.platform__play[data-estado='parado'] .platform__play-ico { background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 
 .platform__nota { margin-top: var(--s-3); font-size: var(--fs-xs); color: var(--c-text-3); }
 
 .platform__layers { position: absolute; inset: 0; background: #0b0814; }
-.platform__layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-}
-.platform__layer.is-active { opacity: 1; visibility: visible; }
+/* A camada nova aparece por cima da anterior, que fica inteira embaixo até o fim da fusão. */
+.platform__layer { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; }
+.platform__layer.is-prev { opacity: 1; visibility: visible; }
+.platform__layer.is-current { z-index: 1; opacity: 1; visibility: visible; transition: opacity 0.35s var(--ease-soft); }
 .platform__img,
 .platform__img img,
-.platform__video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.platform__img, .platform__video { position: absolute; inset: 0; transform-origin: 50% 50%; }
-.platform__video { opacity: 0; transition: opacity var(--d-base) var(--ease-soft); }
+.platform__video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.platform__layer .platform__img { color: transparent; }
+.platform__video { opacity: 0; }
 .platform__video.is-playing { opacity: 1; }
-.platform__layers[data-theme='sunrise'] .platform__video { display: none; }
 
-/* Passos */
-.platform__telas { position: relative; display: grid; gap: var(--s-9); }
-.platform__tela-btn {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--s-4);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-.platform__tela-n {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--c-violet-light);
-  font-variant-numeric: tabular-nums;
-}
-.platform__tela-txt { display: grid; gap: var(--s-2); }
-.platform__tela-titulo { font-size: var(--fs-h3); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-title); }
-.platform__tela-texto { font-size: var(--fs-sm); color: var(--c-text-2); max-width: 40rem; }
-.platform__tela-shot { margin-top: var(--s-5); }
-
-/* Depois do palco: recursos, módulos e segurança, voltando ao preto. */
-.platform > .container {
-  padding-block: var(--s-9) var(--s-10);
-}
-.platform__recursos {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s-5);
-}
-.platform__recurso {
-  padding: var(--s-5);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-}
-.platform__recurso h3 { font-size: var(--fs-body); margin-bottom: var(--s-2); }
-.platform__recurso p { font-size: var(--fs-sm); color: var(--c-text-2); }
-
-.platform__modulos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-7);
-  margin-top: var(--s-8);
-}
-.platform__modulos ul { display: flex; flex-wrap: wrap; gap: var(--s-5); }
-.platform__modulos li { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: var(--fw-semibold); }
-.platform__modulos-rotulo {
-  margin-bottom: var(--s-3);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--c-text-3);
-}
-.platform__seguranca {
-  max-width: 52rem;
-  margin-top: var(--s-7);
-  font-size: var(--fs-sm);
-  color: var(--c-text-3);
-}
-.platform__seguranca strong { color: var(--c-text-2); font-weight: var(--fw-semibold); }
-/* A seção começa na cor final da luz e volta ao preto. */
-.platform { background: linear-gradient(var(--c-after), var(--c-after) 55%, var(--c-black)); }
+/* Temas */
+.platform__telas { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-9); }
+.platform__tela { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); align-content: start; }
+.platform__tela-n { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--c-violet-light); font-variant-numeric: tabular-nums; }
+.platform__tela-titulo { font-size: clamp(1.6rem, 1.1rem + 1.4vw, 2.5rem); line-height: var(--lh-tight); letter-spacing: var(--tracking-title); }
+.platform__tela-texto { max-width: 40rem; color: var(--c-text-2); }
+.platform__tela-shot { margin-top: var(--s-4); }
 
 /* ------------------------------------------------------------------ */
-/* Palco com movimento                                                 */
+/* Com movimento                                                       */
 /* ------------------------------------------------------------------ */
-.motion .platform__pin {
-  height: 100svh;
-  min-height: 34rem;
-  padding: var(--header-h) 0 0;
-  overflow: hidden;
-  background: var(--c-black);
-}
-.motion .platform__light { display: block; }
-.motion .platform__intro {
-  position: absolute;
-  inset: var(--header-h) 0 0;
-  display: grid;
-  align-content: center;
-}
-.motion .platform__intro .section-heading { margin-bottom: 0; }
-.motion .platform__stage {
-  max-width: calc(var(--container-wide) + var(--gutter) * 2);
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(16rem, 1fr);
-  gap: var(--s-7);
-  align-items: center;
-  visibility: hidden;
-  opacity: 0;
-}
+.motion .platform__pin { padding: 0; background: none; }
+.motion .platform__luz { display: block; z-index: -3; inset: 0 0 auto; height: 100svh; isolation: isolate; }
 .motion .platform__view { display: block; }
-.motion .platform__view .device {
-  /* a moldura cabe na altura da tela */
-  width: min(100%, calc((100svh - var(--header-h) - 10rem) * 1.6));
-  margin-inline: auto;
-}
+/* opaca: a tela passa na frente do título e o cobre */
+.motion .platform__view .device { background: linear-gradient(180deg, #1a1326, #120c1e); }
 .motion .platform__tela-shot { display: none; }
-.motion .platform__telas { gap: 0; }
-.motion .platform__tela-btn {
-  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  opacity: 0.45;
-  transition: opacity var(--d-base) var(--ease-out);
-}
-.motion .platform__tela-btn:hover { opacity: 0.8; }
-.motion .platform__tela-btn:focus-visible { outline: 2px solid var(--c-violet-light); outline-offset: -2px; }
-.motion .platform__tela.is-active .platform__tela-btn { opacity: 1; }
-.motion .platform__tela-titulo { font-size: var(--fs-body); }
-.motion .platform__tela-texto {
-  display: block;
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition: max-height var(--d-slow) var(--ease-out), opacity var(--d-base) var(--ease-out);
-}
-.motion .platform__tela.is-active .platform__tela-texto { max-height: 8rem; opacity: 1; }
-/* Marcador do passo ativo (Flip entre os passos) */
-.motion .platform__marker {
-  display: block;
-  position: absolute;
-  z-index: -1;
-  border: 1px solid rgb(184 128 255 / 0.28);
-  border-left: 2px solid var(--c-violet-light);
-  border-radius: var(--r-md);
-  background: linear-gradient(90deg, rgb(157 78 221 / 0.16), rgb(157 78 221 / 0.04));
-  pointer-events: none;
+
+/* ── Desktop ≥ 1024 px ─────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  /* A seção sobe por cima do fim de Soluções e deixa o carrossel aparecer até a luz cobrir tudo. */
+  .platform.is-sobre { margin-top: calc(var(--sobre, 1) * -100svh); background: none; pointer-events: none; }
+  .platform.is-cheia { background: var(--c-after); pointer-events: auto; }
+  .platform.is-oculta { visibility: hidden; }
+
+  .motion .platform__pin {
+    /* a tela: ≥ 68% da largura, limitada pela altura (barra, nota e respiro) */
+    --tela-w: min(70vw, calc((100svh - var(--header-h) - 7.5rem) * 1.6), 100rem);
+    --borda: clamp(1.25rem, 2.2vw, 3rem);
+    height: 100svh;
+    min-height: 34rem;
+    overflow: hidden;
+  }
+  /* A luz tem borda própria: acima da colina ainda se vê o carrossel (--sobe guia a altura). */
+  .platform.is-sobre .platform__luz { mask-image: linear-gradient(0deg, #000 var(--sobe, 100%), transparent calc(var(--sobe, 100%) + 38%)); }
+  .motion .platform__halo {
+    display: block;
+    z-index: -2;
+    inset: 0;
+    background: radial-gradient(60% 60% at 50% 42%, rgb(123 44 191 / 0.28), transparent 72%);
+  }
+  .motion .platform__horizonte {
+    display: block;
+    z-index: -1;
+    inset: 0 -10%;
+    background: radial-gradient(50% 32% at 50% 62%, rgb(157 78 221 / 0.4), rgb(123 44 191 / 0.18) 45%, transparent 75%);
+  }
+  .motion .platform__intro { position: absolute; inset: var(--header-h) 0 46svh; display: grid; align-content: center; }
+  .motion .platform__intro .section-heading { margin-bottom: 0; }
+  .motion .platform__stage { position: absolute; inset: 0; max-width: none; padding: 0; }
+  .motion .platform__view {
+    position: absolute;
+    inset: calc(var(--header-h) + 1rem) 0 auto;
+    width: var(--tela-w);
+    margin-inline: auto;
+  }
+  /* telas altas: centraliza no espaço abaixo do cabeçalho */
+  .motion .platform__view { top: max(calc(var(--header-h) + 0.75rem), calc((100svh + var(--header-h) - var(--tela-w) * 0.625 - 5rem) / 2)); }
+
+  .motion .platform__telas,
+  .motion .platform__indice {
+    position: absolute;
+    left: var(--borda);
+    width: calc(100vw - var(--tela-w) - var(--borda) * 2 - clamp(1.25rem, 2.4vw, 3rem));
+  }
+  .motion .platform__telas { inset-block: var(--header-h) 6rem; gap: 0; align-content: center; }
+  .motion .platform__tela { grid-area: 1 / 1; align-content: center; gap: var(--s-4); }
+  .motion .platform__tela-titulo { font-size: clamp(1.5rem, 0.75rem + 1.6vw, 2.75rem); }
+  .motion .platform__tela-texto { font-size: clamp(0.9375rem, 0.8rem + 0.35vw, 1.1875rem); line-height: 1.6; }
+
+  .motion .platform__indice { display: block; bottom: var(--s-6); }
+  .platform__indice ol { display: flex; gap: var(--s-1); max-width: 22rem; }
+  .platform__indice li { flex: 1; }
+  .platform__ir {
+    position: relative;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0 0 var(--s-2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    color: var(--c-text-3);
+    cursor: pointer;
+    transition: color var(--d-fast) var(--ease-out);
+  }
+  .platform__ir:hover, .platform__ir[aria-current='true'] { color: var(--c-text); }
+  .platform__ir:focus-visible { outline: 2px solid var(--c-violet-light); outline-offset: 2px; }
+  .platform__ir-barra { position: absolute; inset: auto 0 0; height: 2px; overflow: hidden; background: rgb(255 255 255 / 0.14); }
+  .platform__ir-barra > span { position: absolute; inset: 0; background: linear-gradient(90deg, var(--c-violet-light), var(--c-violet)); transform: scaleX(0); transform-origin: left; }
 }
 
-@media (max-width: 1439px) {
-  .platform__recursos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* ── Celular e tablet: a tela fica presa no alto e os textos passam embaixo ─ */
 @media (max-width: 1023px) {
-  /* Tablet e celular com movimento: moldura em cima, só o passo ativo embaixo. */
-  .motion .platform__stage {
-    grid-template-columns: 1fr;
-    align-content: center;
-    gap: var(--s-5);
+  /* ao girar o aparelho, um título ainda com a quebra antiga não pode alargar a página (clip não desliga o sticky) */
+  .motion .platform__pin { overflow-x: clip; }
+  .motion .platform__luz { mask-image: linear-gradient(transparent, #000 16svh 70%, transparent); }
+  .motion .platform__intro { padding-block: var(--s-9) var(--s-6); }
+  .motion .platform__intro .section-heading { margin-bottom: 0; }
+  .motion .platform__view {
+    position: sticky;
+    z-index: 2;
+    top: var(--header-h);
+    width: min(100%, calc(58svh / 0.9));
+    margin-inline: auto;
+    padding-top: var(--s-2);
   }
-  .motion .platform__view .device { width: min(100%, calc((100svh - var(--header-h) - 16rem) * 1.6)); }
-  .motion .platform__telas { display: grid; }
-  .motion .platform__tela { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity var(--d-base) var(--ease-out), visibility 0s linear var(--d-base); }
-  .motion .platform__tela.is-active { visibility: visible; opacity: 1; transition-delay: 0s; }
-  .motion .platform__tela-btn { opacity: 1; padding: 0; cursor: default; }
-  .motion .platform__marker { display: none; }
+  /* fundo da faixa presa, na largura toda: o texto some por baixo dela, com a borda suave */
+  .motion .platform__view::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: -2rem;
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+    background: linear-gradient(var(--c-after) calc(100% - 2rem), transparent);
+    opacity: 0;
+  }
+  .platform.is-presa .platform__view::before { opacity: 1; }
+  /* o vídeo do celular tem enquadramento próprio, 10:9 */
+  .motion .platform__view .device__screen { aspect-ratio: 10 / 9 !important; }
+  .motion .platform__telas { gap: 0; width: min(100%, calc(58svh / 0.9)); margin-inline: auto; }
+  .motion .platform__tela { min-height: 46svh; padding-top: var(--s-7); }
+  .motion .platform__tela:last-child { min-height: 34svh; }
+  .platform__tema { min-height: 2rem; min-width: 2.5rem; justify-content: center; }
+}
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 600px) {
+  /* celular deitado: tela de um lado, textos do outro */
+  .motion .platform__stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+  .motion .platform__view { width: min(100%, calc((100svh - var(--header-h) - 4.5rem) / 0.9)); }
+  .motion .platform__view::before { display: none; }
+  .motion .platform__view .device__dots { display: none; }
+  .motion .platform__view .platform__chip { margin-right: auto; }
+  .motion .platform__telas { width: 100%; }
+  .motion .platform__tela { min-height: 75svh; }
+  .platform__view .platform__tema [data-label] { display: none; }
 }
 @media (max-width: 767px) {
-  .platform__recursos { grid-template-columns: 1fr; }
-  .motion .platform__kicker { font-size: var(--fs-xs); }
-  .motion .platform__view .device { width: 100%; }
   .platform__tema [data-label] { display: none; }
 }

@@ -1,54 +1,34 @@
-# GAPCORE — Site institucional
+# GAPCORE: site institucional
 
-Landing page da GAPCORE — tecnologia, automação e presença digital — construída em **Astro + TypeScript**.
+Landing page da GAPCORE, feita em **Astro + TypeScript**, com GSAP, Lenis, React (ilhas), Framer Motion e Three.js.
 
-- 🤖 **Hero cinematográfico** — robô em vídeo pré-renderizado, sincronizado com o scroll
-- ⚙️ **CoreFlow** — automação, inteligência artificial e CRM
-- 🎬 **CoreMedia** — experiência audiovisual própria, com motor de frames dedicado
-- 🌌 **Universo GAPCORE** — mundo 3D navegável (Three.js)
-- 🧩 **GAPCORE Platform** — a plataforma própria, apresentada dentro do site
-- ♿ **Performance adaptativa** e `prefers-reduced-motion` respeitado em toda animação
+## Rodar
 
 ```bash
 cd app
-npm install
-npm run dev       # http://localhost:4321
-npm run build
+npm ci
+npm run dev      # http://localhost:4321 (nunca use a porta 5500)
+npm run build    # checagem de tipos + versão final em app/dist
 ```
 
-## Histórico do planejamento
+## O que há na página
 
-Notas de arquitetura de quando a estrutura ainda estava vazia (2026-12-16) — mantidas como registro.
+- **Hero:** figura de partículas e luz violeta
+- **Soluções:** CoreFlow, CoreMedia, Desenvolvimento Web e Tráfego Pago, num carrossel em tela cheia
+- **GAPCORE Platform:** gravações reais do produto, com dados ilustrativos
+- **GAPCORE World:** globo, títulos em 3D e telas reais com dados do OpenStreetMap
+- **Processo e Contato**
+- `/experiences/coremedia/`: experiência CoreMedia em página própria
 
-```
-gapcore-v2/
-  index.html              (ainda não existe: só depois da aprovação visual)
-  css/sections/           estilos por seção (vazio)
-  js/motion/              Lenis, Reveal, SplitText, Flip, MotionPath, Magnetic, Pin (vazio)
-  js/sections/            hero, soluções, contato... (vazio)
-  engine/frames/          worker de frames (cópia intacta do legado)
-  experiences/coremedia/  CoreMedia completa, página própria (cópia intacta)
-  experiences/universo/   CoreFlow 3D, futura seção 08 "Universo GAPCORE" (cópia intacta)
-  assets/brand/           logo, símbolo, ícones dos planos
-  assets/hero-v2/         vídeos do novo robô pré-renderizado (vazio)
-  assets/solucoes/        demonstrações dos serviços (vazio)
-  docs/                   inventário, preservação, arquitetura, nomenclatura
-  ORIGEM.md / ORIGEM_SHA256.txt
-```
+## Pastas
 
-Decisões aprovadas (2026-12-16):
-1. **Preservação:** feita. O legado está em `../legado/gapcore-v1-2026-12-16/`, e `GapCode-main` continua intacto.
-2. **Oferta:** continuam os 3 planos comerciais, e os 5 serviços passam a ser organizados dentro deles. "CoreMedia" passa a ser o nome da experiência cinematográfica. Proposta em `docs/04_PROPOSTA_NOMENCLATURA.md`; o `PRODUCT.md` só muda depois da aprovação.
-3. **Hero:** robô em vídeo pré-renderizado, com scroll, servido pelo motor de frames. Sem 3D em tempo real.
-4. **CoreMedia:** página própria, acessada por uma seção de apresentação. Motor, vídeos e worker intactos.
-5. **Sobre, Processo e Projetos:** ficam fora da versão publicada até haver conteúdo real. Nada inventado.
-6. **GSAP:** autorizados Flip, SplitText e MotionPath, na mesma versão 3.15.0 e no mesmo CDN.
+| Pasta | Conteúdo |
+|---|---|
+| `app/` | o site |
+| `app/docs/CAMADA_VISUAL.md` | decisões técnicas, licenças e testes de cada etapa |
+| `app/tools/` | gravação das telas e geração do globo |
+| `docs/` | planejamento e prompts de cada etapa |
+| `experiences/` | cópias originais das experiências CoreMedia e Universo |
+| `lab/`, `referencias/` | estudos e materiais de referência |
 
-Servidor de testes: `py hero-lag-testes/serve_hero.py` (porta 5504, raiz em Gapcorev2). **Nunca a porta 5500.**
-Endereços: `/gapcore-v2/experiences/coremedia/coremedia.html` e `/gapcore-v2/experiences/universo/coreflow.html`.
-
-## Decisões de 16/12/2026 (18h30)
-- Nomenclatura definitiva: **CoreFlow** (automação e IA), **CoreSocial** (redes sociais, conteúdo, branding), **GAPCORE MAX** (solução completa). Desenvolvimento web é vendido avulso, mediante orçamento, e também faz parte do MAX. Tráfego pago (Meta e Google Ads) continua sendo oferecido. **CoreMedia** = experiência cinematográfica; **Universo GAPCORE** = experiência 3D.
-- Hero: figura de partículas baseada no **Particle Agent** (Ahmed Raza, @movin, licença MIT). Origem, conferência e licença em `lab/particle-agent/ORIGEM.md` e `LICENSE-particle-agent.txt`.
-- Arquitetura recomendada (aguarda confirmação): Astro + TypeScript, com o motor da figura em TS puro, sem React.
-- `lab/particle-agent/` é um laboratório isolado, fora da landing. O Hero ainda não foi iniciado.
+As capturas de teste ficam só no computador local. Licenças de terceiros: `app/public/licenses/` e a página `/creditos`.

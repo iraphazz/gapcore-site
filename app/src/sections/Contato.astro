@@ -20,9 +20,9 @@ import { contato, whatsappUrl } from '../content/site';
     <div class="container contato__grade">
       <GlassReveal client:visible logo="/media/brand/gapcore-simbolo-branco.png" label="Símbolo da GAPCORE" until={0.7} />
       <div class="contato__inner">
-      <p class="contato__eyebrow">Contato</p>
-      <h2 id="contato-title" class="contato__titulo">{contato.titulo}</h2>
-      <p class="contato__texto">{contato.texto}</p>
+      <p class="contato__eyebrow" data-text-blur>Contato</p>
+      <h2 id="contato-title" class="contato__titulo" data-text-blur>{contato.titulo}</h2>
+      <p class="contato__texto" data-text-blur>{contato.texto}</p>
       <!-- Fase 6: formulário que monta a mensagem do WhatsApp (Decisão 5), com data-figure-listen-focus -->
       <MagneticButton href={whatsappUrl()} external data-cta="whatsapp">{contato.cta}</MagneticButton>
       </div>

@@ -14,14 +14,14 @@ export interface Camada {
   selo: Selo;
   /** Centro do foco (0–1) e aproximação da "câmera". Sem câmera: a tela inteira. */
   camera?: { x: number; y: number; scale: number };
+  /** Enquadramento fixo no celular e no tablet (moldura 10:9). */
+  mob: { x: number; y: number; scale: number };
 }
 
 export interface Passo {
   id: string;
   titulo: string;
   texto: string;
-  /** Peso do passo na rolagem (1 = uma tela). */
-  peso: number;
   camadas: Camada[];
 }
 
@@ -33,11 +33,14 @@ export interface Passo {
  */
 export const encaixe = { x: 572.5 / 1440, y: 516.1 / 900, r: 786 / 1440, lon: -54.36, lat: -15.15 };
 
-/** O ponto do mapa até a coluna do Kanban (MotionPath), em coordenadas da tela de 1440×900. */
+/**
+ * O ponto do mapa até a coluna do Kanban, em frações da captura de 1440×900: sai do estabelecimento e pousa em "Novo lead".
+ * `curva`: os dois pontos de controle (x: fração do trajeto; y: quanto sobe, em alturas da tela).
+ */
 export const voo = {
-  de: { x: 572, y: 517 },
-  ate: { x: 250, y: 398 },
-  caminho: 'M572 517 C 600 330, 330 250, 250 398',
+  de: { x: 572 / 1440, y: 517 / 900 },
+  ate: { x: 250 / 1440, y: 398 / 900 },
+  curva: [{ x: -0.087, y: 0.208 }, { x: 0.752, y: 0.297 }],
 };
 
 export const world = {
@@ -49,30 +52,29 @@ export const world = {
       id: 'globo',
       titulo: 'O globo',
       texto: 'No produto, um globo interativo: arraste para girar e use a roda do mouse para aproximar. Os países reagem ao passar o mouse e ao clicar.',
-      peso: 1,
       camadas: [],
     },
     {
       id: 'regiao',
       titulo: 'A região',
       texto: 'Aproxime a América do Sul e o Brasil. No Brasil, o mapa já mostra os estados para escolher.',
-      peso: 1.25,
       camadas: [],
     },
     {
       id: 'estado',
       titulo: 'Estado e município',
       texto: 'Desça por estado e município, com as listas e os contornos da API pública do IBGE. A seleção de estados e municípios existe só para o Brasil.',
-      peso: 1.2,
       camadas: [
         {
           imagem: 'w-brasil',
           alt: 'GAPCORE World com o globo aproximado no Brasil, os estados contornados e a lista "Escolha o estado"',
+          mob: { x: 0.45, y: 0.55, scale: 1.2 },
           selo: 'real',
         },
         {
           imagem: 'w-estado',
           alt: 'Santa Catarina selecionada no GAPCORE World, com a busca "Flori" encontrando Florianópolis na lista de municípios',
+          mob: { x: 0.84, y: 0.3, scale: 1.75 },
           selo: 'real',
           camera: { x: 0.72, y: 0.4, scale: 1.3 },
         },
@@ -82,11 +84,11 @@ export const world = {
       id: 'mapa',
       titulo: 'O mapa de ruas',
       texto: 'O município abre num mapa de ruas, com o contorno do IBGE. A primeira busca de uma cidade pode levar alguns instantes; as seguintes usam o cache.',
-      peso: 0.9,
       camadas: [
         {
           imagem: 'w-cidade',
           alt: 'Florianópolis aberta no mapa de ruas do GAPCORE World, com o contorno do município e a mensagem "Buscando comércios no OpenStreetMap…"',
+          mob: { x: 0.36, y: 0.6, scale: 1.6 },
           selo: 'real',
           camera: { x: 0.45, y: 0.55, scale: 1.25 },
         },
@@ -96,17 +98,18 @@ export const world = {
       id: 'estabelecimentos',
       titulo: 'Os estabelecimentos',
       texto: 'Os estabelecimentos mapeados no OpenStreetMap aparecem por categoria, com busca e filtros. A cobertura depende dos dados disponíveis em cada região.',
-      peso: 1.3,
       camadas: [
         {
           imagem: 'w-comercios',
           alt: 'Estabelecimentos de Florianópolis agrupados no mapa do GAPCORE World, com filtros por categoria e a lista ao lado',
+          mob: { x: 0.84, y: 0.42, scale: 1.75 },
           selo: 'real',
           camera: { x: 0.72, y: 0.36, scale: 1.3 },
         },
         {
           imagem: 'w-centro',
           alt: 'Centro de Florianópolis aproximado no GAPCORE World, com os estabelecimentos como pontos coloridos por categoria',
+          mob: { x: 0.38, y: 0.6, scale: 1.5 },
           selo: 'real',
           camera: { x: 0.4, y: 0.5, scale: 1.35 },
         },
@@ -116,22 +119,24 @@ export const world = {
       id: 'crm',
       titulo: 'Direto para o CRM',
       texto: 'Abra um estabelecimento e adicione ao CRM: a empresa e a negociação são criadas com origem “GapCore World”, sem duplicar o que já foi adicionado.',
-      peso: 2,
       camadas: [
         {
           imagem: 'w-detalhe',
           alt: 'Card de um restaurante do centro de Florianópolis no GAPCORE World, com endereço, telefone, site e horário do OpenStreetMap e o botão "Adicionar ao CRM"',
+          mob: { x: 0.84, y: 0.42, scale: 1.75 },
           selo: 'real',
           camera: { x: 0.74, y: 0.42, scale: 1.4 },
         },
         {
           imagem: 'w-adicionado',
           alt: 'O estabelecimento adicionado ao CRM, com o aviso "foi para o CRM"',
+          mob: { x: 0.5, y: 0.6, scale: 1.15 },
           selo: 'ilustrativo',
         },
         {
           imagem: 'crm-world-kanban',
           alt: 'Kanban de negociações do CRM com o estabelecimento na coluna "Novo lead"',
+          mob: { x: 0.16, y: 0.45, scale: 1.75 },
           selo: 'ilustrativo',
           camera: { x: 0.22, y: 0.45, scale: 1.45 },
         },

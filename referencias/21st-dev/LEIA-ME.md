@@ -1,6 +1,6 @@
 # Referências originais do 21st.dev: GAPCORE V2
 
-Esta pasta guarda os prompts e códigos **originais e completos** dos 7 componentes selecionados no 21st.dev.
+Esta pasta guarda os prompts e códigos **originais e completos** dos 8 componentes selecionados no 21st.dev.
 
 - Os arquivos não foram resumidos, reescritos nem corrigidos.
 - São apenas para consulta. **Não** são código do site e não devem ser importados.
@@ -15,6 +15,7 @@ Esta pasta guarda os prompts e códigos **originais e completos** dos 7 componen
 | `container-scroll-animation.txt` | Container Scroll Animation (Aceternity) | React, Framer Motion | A implementar |
 | `parallax-scrolling.txt` | Parallax Scrolling (recurso Osmo) | React, GSAP, Lenis | A implementar |
 | `text-scroll-animation.txt` | Text Scroll Animation (Skiper31) | React, Framer Motion, Lenis | A implementar |
+| `text-blur-in.txt` | Text Blur In (autor e licença não informados no material) | React, Motion (`motion/react`) | A implementar (Ajuste 5.5.2) |
 
 Os hashes completos estão em `SHA256.txt`.
 
@@ -38,4 +39,4 @@ As linhas ficam como chegaram. Estes avisos não alteram nada nos arquivos.
 
 ## Material faltando
 
-Nenhum. Os 7 originais estão completos.
+Nenhum. Os 8 originais estão completos.
