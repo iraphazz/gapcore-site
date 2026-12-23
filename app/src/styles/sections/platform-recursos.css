@@ -1,7 +1,8 @@
 /* Recursos, módulos e segurança da Platform, depois do World: textos soltos, separados por espaço e fios. */
 .recursos {
-  padding-block: var(--s-9) var(--s-10);
-  background: linear-gradient(var(--c-after), var(--c-bg) 85%);
+  position: relative;
+  z-index: 4; /* sobe por cima da cena do World, que está saindo */
+  padding-block: var(--s-7) var(--s-9);
 }
 .recursos__rotulo {
   font-size: var(--fs-h3);
@@ -14,7 +15,7 @@
   gap: var(--s-8) clamp(3rem, 8vw, 9rem);
   margin-top: var(--s-8);
 }
-.recursos__item h3 { margin-bottom: var(--s-3); font-size: var(--fs-h3); line-height: var(--lh-snug); letter-spacing: var(--tracking-title); }
+.recursos__item h3 { margin-bottom: var(--s-3); font-size: clamp(1.375rem, 1rem + 1.3vw, 2.125rem); line-height: var(--lh-snug); letter-spacing: var(--tracking-title); }
 .recursos__item p { max-width: 34rem; color: var(--c-text-2); }
 .recursos__pe {
   display: grid;
@@ -30,6 +31,11 @@
 .recursos__seguranca { max-width: 34rem; justify-self: end; font-size: var(--fs-sm); color: var(--c-text-2); }
 .recursos__seguranca strong { color: var(--c-text); font-weight: var(--fw-semibold); }
 
+/* colunas desencontradas: os quatro recursos chegam de profundidades diferentes (engine/fim/fim-stage.ts) */
+@media (min-width: 1024px) {
+  .recursos__item:nth-child(even) { margin-top: 6rem; }
+  .recursos__item:nth-child(odd):not(:first-child) { margin-top: -2rem; }
+}
 @media (max-width: 1023px) {
   .recursos__pe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recursos__seguranca { grid-column: 1 / -1; justify-self: start; }

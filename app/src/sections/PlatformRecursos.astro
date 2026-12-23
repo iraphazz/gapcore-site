@@ -16,7 +16,7 @@ const proximos = platform.modulos.filter((m) => m.status === 'em-breve');
     <div class="recursos__lista">
       {
         platform.recursos.map((r) => (
-          <div class="recursos__item">
+          <div class="recursos__item" data-recurso>
             <h3 data-text-blur>{r.titulo}</h3>
             <p data-text-blur>{r.texto}</p>
           </div>

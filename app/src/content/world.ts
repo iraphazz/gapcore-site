@@ -3,7 +3,8 @@
  *
  * Passos 1 e 2: globo ILUSTRADO da landing (engine/world/globe.ts), nunca apresentado como tela do produto.
  * Passos 3 a 6: capturas REAIS do World (tools/world), com estabelecimentos reais do OpenStreetMap de Florianópolis (SC),
- * buscados uma vez no Overpass em 21/12/2026. Só "Adicionar ao CRM" e o Kanban de destino usam dados ilustrativos.
+ * buscados uma vez no Overpass em 21/12/2026. O Kanban de destino usa dados ilustrativos: o card que chega nele é
+ * "Restaurante (exemplo)", nunca um negócio real.
  */
 
 export type Selo = 'ilustracao' | 'real' | 'ilustrativo';
@@ -34,13 +35,16 @@ export interface Passo {
 export const encaixe = { x: 572.5 / 1440, y: 516.1 / 900, r: 786 / 1440, lon: -54.36, lat: -15.15 };
 
 /**
- * O ponto do mapa até a coluna do Kanban, em frações da captura de 1440×900: sai do estabelecimento e pousa em "Novo lead".
+ * O ponto do mapa até a coluna do Kanban, em frações da captura de 1440×900: sai do estabelecimento
+ * no mapa (w-detalhe) e pousa no centro do card "Restaurante (exemplo)" (posição impressa por tools/world/capture.py kanban).
  * `curva`: os dois pontos de controle (x: fração do trajeto; y: quanto sobe, em alturas da tela).
+ * `mob`: no celular, o enquadramento do mapa em que o ponto parte.
  */
 export const voo = {
   de: { x: 572 / 1440, y: 517 / 900 },
-  ate: { x: 250 / 1440, y: 398 / 900 },
+  ate: { x: 281 / 1440, y: 405 / 900 },
   curva: [{ x: -0.087, y: 0.208 }, { x: 0.752, y: 0.297 }],
+  mob: { x: 0.45, y: 0.55, scale: 1.2 },
 };
 
 export const world = {
@@ -128,14 +132,8 @@ export const world = {
           camera: { x: 0.74, y: 0.42, scale: 1.4 },
         },
         {
-          imagem: 'w-adicionado',
-          alt: 'O estabelecimento adicionado ao CRM, com o aviso "foi para o CRM"',
-          mob: { x: 0.5, y: 0.6, scale: 1.15 },
-          selo: 'ilustrativo',
-        },
-        {
           imagem: 'crm-world-kanban',
-          alt: 'Kanban de negociações do CRM com o estabelecimento na coluna "Novo lead"',
+          alt: 'Kanban de negociações do CRM com o card "Restaurante (exemplo)" na coluna "Novo lead"',
           mob: { x: 0.16, y: 0.45, scale: 1.75 },
           selo: 'ilustrativo',
           camera: { x: 0.22, y: 0.45, scale: 1.45 },
@@ -151,7 +149,7 @@ export const world = {
   notas: {
     ilustracao: 'Ilustração da landing, desenhada com contornos do Natural Earth e do IBGE. Não é a tela do produto.',
     real: 'Tela real do GAPCORE World. Estabelecimentos reais do OpenStreetMap em Florianópolis (SC); mapa © colaboradores do OpenStreetMap · OpenFreeMap.',
-    ilustrativo: 'Adicionar ao CRM e o Kanban de destino usam dados ilustrativos: as outras negociações, pessoas e valores são fictícios.',
+    ilustrativo: 'O Kanban de destino usa dados ilustrativos: negociações, empresas, pessoas e valores são fictícios.',
   } satisfies Record<Selo, string>,
   nota: 'A primeira busca de uma cidade pode levar alguns instantes. As seguintes usam o cache.',
   transparencia:

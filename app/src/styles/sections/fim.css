@@ -1,0 +1,9 @@
+/* Final da página (Fase 6): recursos da Platform, Como trabalhamos e Contato sobre um só fundo, o mesmo em que o World
+   termina. `.fim` não cria contexto de empilhamento: o fundo fica embaixo da cena do World e os textos passam por cima. */
+.fim { background: radial-gradient(1px 1px at 12% 18%, rgb(233 220 255 / 0.34), transparent 60%),
+    radial-gradient(1px 1px at 34% 62%, rgb(233 220 255 / 0.22), transparent 60%),
+    radial-gradient(1.5px 1.5px at 71% 27%, rgb(233 220 255 / 0.3), transparent 60%),
+    radial-gradient(1px 1px at 86% 71%, rgb(233 220 255 / 0.2), transparent 60%),
+    radial-gradient(1.5px 1.5px at 23% 84%, rgb(184 128 255 / 0.28), transparent 60%),
+    var(--c-after);
+  background-size: 420px 380px, 420px 380px, 420px 380px, 420px 380px, 420px 380px, auto; }

@@ -1,11 +1,10 @@
-/* Contato (Fase 5.5): continua o preto violáceo (--c-after) e o Campo de Luz parte dele (--lf-bg). */
+/* Contato (Fase 6): continua o preto violáceo (--c-after) e o Campo de Luz parte dele (--lf-bg). */
 .contato {
   --lf-bg: var(--c-after);
   position: relative;
   padding-block: 0;
   isolation: isolate;
   text-align: center;
-  background: var(--c-after);
 }
 .contato__palco {
   position: relative;
@@ -16,10 +15,15 @@
   overflow: hidden;
 }
 /* Com movimento: a seção ganha altura e o palco fica preso enquanto o vidro se forma. */
-.motion:not(.is-reduced) .contato { min-height: 210svh; }
+.motion:not(.is-reduced) .contato { min-height: 165svh; }
 .motion:not(.is-reduced) .contato__palco { position: sticky; top: 0; height: 100svh; min-height: 0; }
 
-.contato__campo { position: absolute; inset: 0; z-index: -1; }
+.contato__campo { position: absolute; inset: 0; z-index: -1; mask-image: linear-gradient(transparent, #000 20%); }
+/* Desktop: a cena começa por cima do fim de Como trabalhamos, onde a luz do fio desce. */
+@media (min-width: 1024px) {
+  /* lighten: o fundo do campo não cobre o fio; onde as duas luzes se cruzam, vale a mais clara */
+  .motion:not(.is-reduced) .contato { margin-top: -45svh; mix-blend-mode: lighten; }
+}
 .contato__inner { position: relative; display: grid; justify-items: center; gap: var(--s-5); }
 /* Película de legibilidade atrás da chamada (AA sobre o shader), sem caixa. */
 .contato__inner::before {
@@ -38,7 +42,7 @@
   font-weight: var(--fw-semibold);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--c-violet-light);
+  color: var(--c-violet-white); /* AA também quando um arco de luz passa por trás */
 }
 .contato__titulo {
   font-size: var(--fs-display);

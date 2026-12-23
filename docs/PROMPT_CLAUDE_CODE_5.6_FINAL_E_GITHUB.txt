@@ -1,0 +1,160 @@
+GAPCORE V2: FASE 5.6 + 6, FONTE E MOVIMENTO DO WORLD, FINAL DA PÁGINA E ENVIO AO GITHUB
+Prompt de execução autônoma para o Claude Code
+Projeto: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2 (site em app\)
+
+======================================================================
+0. CONTEXTO
+======================================================================
+
+O Ajuste 5.5.4 (World) está aprovado como base. O dono pediu:
+  1. Corrigir o que falta corrigir.
+  2. Trocar a fonte do GAPCORE World pela que melhor se encaixar, com animação no texto.
+  3. Enviar o resultado para o repositório do site, que JÁ EXISTE: Gapcore/gapcore-site.
+
+======================================================================
+1. REGRAS DE EXECUÇÃO
+======================================================================
+
+- Autônomo: execute, teste e corrija sem pedir aprovações intermediárias.
+- Backup antes de alterar: app (sem node_modules, dist e .astro) em Gapcorev2\backup-pre-final\. Não sobrescreva backups existentes.
+- Porta 4321, nunca 5500. Use "py", não "python".
+- Continuam valendo a seção 2 (regras do dono, exceto a de commit, tratada na seção 6 daqui) e a seção 10 (honestidade nos testes) de docs\PROMPT_CLAUDE_CODE_CAMADA_VISUAL.txt.
+- Nada de Overpass, IBGE ou OpenFreeMap. Nada gerado por IA.
+- Dependência nova autorizada: só @fontsource-variable/unbounded, com versão exata.
+
+Não mudam: Hero, Soluções, vídeos e cena da Platform, passagem CRM -> globo, encaixe do globo, warp-carousel.ts, cards.ts, motor do Particle Agent, light-reveal.ts.
+
+======================================================================
+2. WORLD: FONTE E MOVIMENTO DOS TÍTULOS
+======================================================================
+
+2.1 Fonte
+  - Foram comparadas 8 fontes com a mesma espessura 3D e as mesmas palavras. Folha: referencias\fontes-world\fontes-world.png.
+  - Escolhida: UNBOUNDED, peso ~500. Letras largas e sólidas, que mostram bem a lateral 3D e combinam com o planeta.
+  - Use SÓ nos títulos em 3D do World: "GAPCORE World" e os 6 passos. Todo o resto do site continua em Inter.
+  - Ajuste o tamanho: ela é mais larga que a Inter (~0,76 do tamanho atual dá largura parecida). Confira quebras, acentos (í, ã, ó) e larguras em 1920, 1440, 1024, 390 e 360.
+  - Carregue só o subconjunto latin, com font-display: swap, sem atrasar o Hero. As letras 3D são medidas DEPOIS de a fonte carregar.
+  - Licença: confira no pacote (SIL OFL, a confirmar) e registre em creditos.astro e CAMADA_VISUAL.md.
+
+2.2 Profundidade no repouso
+  - Hoje, parado, o título quase não parece 3D: só há inclinação para cima (REST_TILT 13).
+  - Aumente a espessura (DEPTH de 0,17 para ~0,24) e pare com um giro lateral leve (~14 graus), mostrando a lateral violeta e mantendo a leitura fácil. Ajuste olhando as capturas.
+  - Clareie um pouco a lateral para ela se destacar do fundo, sem virar neon.
+
+2.3 Movimento contínuo (novo)
+  - Enquanto está parado para leitura, o título continua vivo: uma onda lenta passa pelas letras (cada uma gira e avança poucos graus e pixels, com pequeno atraso da anterior).
+  - De tempos em tempos, um brilho atravessa a frente das letras, da esquerda para a direita.
+  - No computador, "GAPCORE World" acompanha o mouse de leve, no máximo ~6 graus. Sem efeito em toque.
+  - Tudo suave: nunca atrapalha a leitura, nunca treme e nunca muda a posição do texto.
+  - Só roda com o título visível, a aba ativa e a animação permitida. Com movimento reduzido, tudo parado.
+  - O anel em volta do globo e a entrada da profundidade continuam iguais.
+  - Um só requestAnimationFrame, somado à pose atual, sem brigar com render(t).
+
+2.4 Ritmo
+  - "GAPCORE World" fica parado por cerca de 1 tela de rolagem. Reduza para ~0,65.
+
+======================================================================
+3. CORREÇÕES
+======================================================================
+
+3.1 Caprese
+  - O restaurante é real e hoje aparece como negociação no Kanban de exemplo. Não pode parecer cliente.
+  - O card do mapa (w-detalhe) fica: são dados públicos do OpenStreetMap.
+  - Tire a tela w-adicionado da sequência.
+  - Refaça só a captura crm-world-kanban, nos dois temas, com o frontend e a API locais: o card passa a se chamar "Restaurante (exemplo)". Essa tela não usa mapa, então não precisa de internet.
+  - O ponto voa direto do mapa (w-detalhe) até esse card. Ajuste partida, chegada, textos alternativos, selo e nota. Os textos do passo não mudam.
+
+3.2 Contato
+  - Campo de Luz: as faixas aparecem serrilhadas. Corrija na origem (resolução interna, suavização das bordas no shader e a descontinuidade do termo mod). O resultado deve ser luz macia, sem degraus.
+  - Se não ficar limpo, troque por halo em CSS e remova o componente, com registro.
+  - Símbolo de vidro: a marca aparece granulada e com borda irregular. Ache a causa (o PNG tem baixa resolução, ou o campo de distância) e corrija.
+  - Pode vetorizar o contorno a partir de gapcore-logo-original.png, desde que fique idêntico à marca: compare as silhuetas sobrepostas. Não redesenhe a logo.
+
+3.3 Limpeza
+  - Tire do projeto código, CSS, flags e arquivos que ficarem sem uso depois destas mudanças.
+
+======================================================================
+4. FINAL DA PÁGINA (FASE 6)
+======================================================================
+
+Objetivo: do World ao rodapé, a mesma linguagem do resto: luz contínua, parallax com poucos planos, textos soltos e sem caixas.
+
+4.1 Demonstrações
+  - Desligue a seção (flags.projetos = false). Ela repete Platform e World. Volta quando houver projetos de clientes.
+
+4.2 Recursos da Platform
+  - Continua depois do World, com todo o texto. Emende com o fim do World: a tela recua, o fundo segue contínuo e os quatro recursos entram em profundidades diferentes.
+
+4.3 Como trabalhamos
+  - Cinco etapas, uma por vez, ligadas por um fio de luz que avança com a rolagem. O nome da etapa em destaque e a frase logo abaixo, com Text Blur In.
+  - Duração curta: no máximo ~0,6 tela por etapa. No celular, lista vertical com o fio ao lado, sem pin.
+  - Frases, em content\site.ts:
+      Entendimento do negócio: "Conversamos para conhecer a sua operação e o que você quer resolver."
+      Identificação das necessidades: "Definimos o que precisa mudar e o que vem primeiro."
+      Planejamento da solução: "Você recebe a proposta do que será feito antes de começarmos."
+      Desenvolvimento e implementação: "Construímos, testamos e colocamos para funcionar."
+      Acompanhamento e evolução: "Seguimos com ajustes e melhorias conforme o uso."
+
+4.4 Contato
+  - Fecho da página: a luz sobe, o símbolo em vidro se forma e a chamada aparece na mesma cena, sem tela vazia antes.
+  - Só o botão do WhatsApp, sem formulário.
+  - O número em site.ts está confirmado pelo dono. Não troque.
+
+4.5 Continuam desligados: Sobre e Universo.
+
+======================================================================
+5. VERIFICAÇÃO
+======================================================================
+
+Execute o que o ambiente permitir e registre status, método e evidência. Nunca afirme um teste que não rodou. ABRA as capturas e olhe.
+
+ 1. npm run build sem erros novos.
+ 2. Títulos do World: capturas em anel, parados e em 4 momentos da onda, em 1920, 1440 e 390. Legíveis em todos, com lateral visível e acentos certos.
+ 3. Um vídeo curto (ou sequência de quadros) do título em movimento, em app\docs\capturas-camada-visual\final-5.6\.
+ 4. Encaixe do globo e voo até o Kanban continuam exatos. Nenhuma menção a Caprese fora do card do mapa.
+ 5. Do World ao rodapé: capturas a cada 0,2 tela, ida e volta, em 1440 e 390. Nenhuma tela vazia.
+ 6. Contato: recorte ampliado das faixas de luz e do símbolo, antes e depois.
+ 7. Movimento reduzido, sem JS, ?nogl, 1024, 768, 390 e 360 px. Página nunca mais larga que a tela.
+ 8. Teclado, leitor de tela (árvore de acessibilidade) e âncoras do menu.
+ 9. FPS e pior quadro no título animado, no final da página e no Contato. Pico do gl-budget <= 2, Lenis = 1, memória estável, console limpo, JS inicial até 120 KB gzip.
+10. Regressões, com capturas: Hero, Soluções e Platform.
+
+Registre em app\docs\CAMADA_VISUAL.md, seção "5.6 e Fase 6". Atualize o README.md da raiz para refletir o estado atual.
+
+======================================================================
+6. GITHUB
+======================================================================
+
+O repositório já foi criado (privado) e já tem a versão do Ajuste 5.5.4: https://github.com/Gapcore/gapcore-site, branch main.
+O dono autorizou o envio. Só envie depois de o build e a verificação passarem.
+
+6.1 Ligar a pasta local a ele (antes de alterar qualquer arquivo, logo depois do backup)
+  - Na pasta gapcore-v2:
+      git remote add gapcore https://github.com/Gapcore/gapcore-site.git
+      git fetch gapcore
+      git reset gapcore/main        (só o índice; NUNCA --hard: os arquivos locais ficam como estão)
+  - Rode git status. Só devem aparecer diferenças pequenas (fim de linha, prompts novos). Se aparecer código diferente, vale o arquivo LOCAL; relate quais.
+  - "origin" aponta para iraphazz/gapcore-site, que é PÚBLICO. NÃO envie nada para ele.
+  - Corrija o e-mail do Git só neste repositório: git config user.email raphael.alonso.batista@gmail.com (o valor atual tem um comando colado junto).
+
+6.2 Commit e envio
+  - Procure segredos e arquivos acima de 50 MB. Se achar segredo, pare nesta etapa e relate sem mostrar o valor.
+  - Commit com mensagem clara em português e git push gapcore main. Nunca use force push.
+  - Sem deploy, GitHub Pages, Actions, domínio ou publicação.
+  - Se faltar login, deixe o commit pronto e diga o comando exato que o dono precisa rodar.
+
+6.3 Confira
+  - Clone numa pasta temporária, rode npm ci e npm run build em app\ e confirme que funciona. Apague a pasta depois.
+
+======================================================================
+7. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. Fonte e movimento do World.
+  2. Correções: Caprese, luz e símbolo do Contato, com a causa de cada uma.
+  3. Final da página, seção por seção.
+  4. Verificação: executado, parcial e não executado.
+  5. GitHub: link, visibilidade, commit, tamanho e resultado do teste do clone.
+  6. Pendências.
+  7. Local do backup e das capturas.

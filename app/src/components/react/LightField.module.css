@@ -8,16 +8,14 @@
   pointer-events: none;
 }
 .field canvas { z-index: 1; image-rendering: auto; }
-/* Anéis concêntricos discretos + brilho central: o equivalente estático do shader. */
+/* Arcos de luz que sobem da base: o equivalente estático do shader. */
 .fallback {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(42% 46% at 50% 52%, color-mix(in srgb, var(--lf-tint) 34%, transparent), transparent 70%),
-    repeating-radial-gradient(circle at 50% 52%, transparent 0 46px, color-mix(in srgb, var(--lf-tint) 12%, transparent) 47px 48px),
-    radial-gradient(80% 80% at 50% 50%, color-mix(in srgb, var(--lf-tint) 10%, transparent), var(--lf-bg, var(--c-black)) 78%);
-  -webkit-mask-image: radial-gradient(70% 70% at 50% 52%, #000 35%, transparent 80%);
-  mask-image: radial-gradient(70% 70% at 50% 52%, #000 35%, transparent 80%);
+    radial-gradient(75% 62% at 50% 118%, transparent 52%, color-mix(in srgb, var(--lf-tint) 38%, transparent) 88%, transparent 100%),
+    radial-gradient(110% 96% at 50% 122%, transparent 45%, color-mix(in srgb, var(--lf-tint) 22%, transparent) 90%, transparent 100%),
+    radial-gradient(60% 45% at 50% 105%, color-mix(in srgb, var(--lf-tint) 40%, transparent), transparent 100%);
   transition: background var(--d-slow) var(--ease-soft);
 }
 /* Com o WebGL ativo, o canvas cobre o gradiente; ao ceder a vaga (gl-budget), o canvas some e o gradiente volta. */

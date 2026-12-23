@@ -73,12 +73,14 @@ export const WORLD_LIGHT = {
     /** Globo: a curva entra, sobe e, a partir de `afasta`, a câmera recua até ele caber inteiro. */
     afasta: [0.28, 1.2],
     /** "GAPCORE World": volta em anel, para, sai em anel. */
-    titulo: [0.7, 1.2, 2.2, 2.32],
+    titulo: [0.7, 1.2, 1.85, 1.97],
     /** Começo do passo 1 e duração de cada passo. */
-    abertura: 2.25,
+    abertura: 1.9,
     passos: [1.2, 2, 1.1, 1, 1.1, 1.5],
     /** Fim do passo 2: o globo se encaixa na tela real. */
     encaixe: 0.42,
-    ancora: 1.65,
+    /** Depois do passo 6: a tela recua enquanto o rodapé do World e os recursos da Platform sobem por cima. */
+    saida: 0.75,
+    ancora: 1.5,
   },
 } as const;

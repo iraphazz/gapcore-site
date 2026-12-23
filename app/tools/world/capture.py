@@ -9,6 +9,7 @@
 Uso (com demo_api.py na 8091, recém-iniciada, e o Vite da Platform na 5173):
   py tools/world/capture.py            # captura real (com OpenFreeMap)
   py tools/world/capture.py ensaio     # ensaio do roteiro SEM OpenFreeMap (perfil descartável)
+  py tools/world/capture.py kanban     # só o Kanban de destino, sem nenhum acesso à internet (não precisa do mapa)
 Saída: platform-local/capturas/world/<tema>/*.png (2×) e geometry.json (posição do globo na tela real)
 """
 import base64, json, os, pathlib, subprocess, sys, tempfile, time, urllib.request
@@ -25,12 +26,16 @@ FONT = pathlib.Path(__file__).resolve().parents[2] / "node_modules/@fontsource-v
 FONT_EXT = FONT.with_name("inter-latin-ext-wght-normal.woff2")
 W, H, S = 1440, 900, 2
 ENSAIO = len(sys.argv) > 1 and sys.argv[1] == "ensaio"
+KANBAN = len(sys.argv) > 1 and sys.argv[1] == "kanban"
 
 # Centro de Florianópolis (enquadramento do passo 5) e o estabelecimento do passo 6 (dado real do OSM).
 CENTRO = [[-48.5560, -27.5985], [-48.5445, -27.5925]]
 NEGOCIO = "node/14447508601"  # Caprese, Praça Olívio Amorim 10 (OSM)
 
-ALLOW = ["127.0.0.1", "servicodados.ibge.gov.br"] + ([] if ENSAIO else ["tiles.openfreemap.org"])
+# O Kanban de destino é ilustrativo: um negócio real nunca aparece como negociação (Ajuste 5.6).
+EXEMPLO = {"id": "exemplo", "name": "Restaurante (exemplo)", "kind": "Restaurante"}
+
+ALLOW = ["127.0.0.1"] if KANBAN else ["127.0.0.1", "servicodados.ibge.gov.br"] + ([] if ENSAIO else ["tiles.openfreemap.org"])
 RULES = "MAP * ~NOTFOUND, " + ", ".join(f"EXCLUDE {h}" for h in ALLOW)
 
 
@@ -44,7 +49,7 @@ def font_css():
 
 class Browser:
     def __init__(self, port=9371):
-        profile = tempfile.mkdtemp(prefix="world-ensaio-") if ENSAIO else str(ROOT / "world-chrome-profile")
+        profile = tempfile.mkdtemp(prefix="world-ensaio-") if ENSAIO or KANBAN else str(ROOT / "world-chrome-profile")
         self.proc = subprocess.Popen([CHROME, f"--remote-debugging-port={port}", f"--user-data-dir={profile}",
             "--headless=new", "--use-angle=d3d11", "--ignore-gpu-blocklist", "--no-first-run", "--no-default-browser-check",
             "--hide-scrollbars", "--force-color-profile=srgb", "--lang=pt-BR", f"--host-resolver-rules={RULES}", "about:blank"])
@@ -99,9 +104,19 @@ HALO = """(()=>{const h=document.querySelector('.world__halo'),c=document.queryS
   readout:document.querySelector('.world__readout')?.textContent}})()"""
 
 
-def api(path):
-    req = urllib.request.Request(API + path, data=b"{}", method="POST", headers={"Content-Type": "application/json"})
+def api(path, body=None):
+    req = urllib.request.Request(API + path, data=json.dumps(body or {}).encode("utf-8"), method="POST", headers={"Content-Type": "application/json"})
     urllib.request.urlopen(req).read()
+
+
+def kanban(b, theme, d):
+    api("/__demo/world-reset"); api("/crm/world", EXEMPLO)
+    b.goto(APP + f"?tema={theme}#/", 2)
+    b.ev(f"localStorage.setItem('gapcore.theme','{theme}')")
+    b.goto(APP + f"?tema={theme}&c=1#/crm", 5); b.shot(d / "crm-world-kanban.png")
+    # onde o card está na tela de 1440 × 900: o fim do voo em src/content/world.ts
+    print("  card:", b.ev("""(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(w.currentNode.data.includes('Restaurante (exemplo)')){
+      let e=w.currentNode.parentElement;while(e&&e.getBoundingClientRect().height<60)e=e.parentElement;const r=e.getBoundingClientRect();return JSON.stringify([r.left,r.top,r.width,r.height])}})()"""))
 
 
 def run(b, theme, geometry):
@@ -129,9 +144,7 @@ def run(b, theme, geometry):
     ok = b.ev(f"(()=>{{const f=({FIND_REF})(v=>typeof v==='function');if(!f)return false;f({json.dumps(NEGOCIO)});return true}})()")
     print("  negócio:", ok); time.sleep(6); b.shot(d / "w-detalhe.png")
 
-    print("  adicionar:", b.ev(f"({CLICK_ITEM})('Adicionar ao CRM')")); time.sleep(1.6); b.shot(d / "w-adicionado.png")
-
-    b.goto(APP + f"?tema={theme}&c=1#/crm", 5); b.shot(d / "crm-world-kanban.png")
+    kanban(b, theme, d)
     print("  erros:", b.ev("__errs"))
 
 
@@ -141,9 +154,11 @@ def main():
     try:
         for theme in ("night", "sunrise"):
             print(theme)
-            run(b, theme, geometry)
+            if KANBAN: kanban(b, theme, OUT / theme)
+            else: run(b, theme, geometry)
     finally:
         b.close()
+    if KANBAN: return
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / ("geometry-ensaio.json" if ENSAIO else "geometry.json")).write_text(json.dumps(geometry, indent=2, ensure_ascii=False), "utf-8")
 

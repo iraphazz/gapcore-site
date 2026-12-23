@@ -1,56 +1,63 @@
-.processo { position: relative; isolation: isolate; overflow-x: clip; } /* letras espalhadas da convergência não alargam a página */
-.processo__light {
+/* Como trabalhamos (Fase 6). Base (sem JS, movimento reduzido, celular e tablet): lista vertical com o fio ao lado. */
+.processo { overflow-x: clip; }
+.processo__fio-luz { display: none; }
+.processo .processo__etapas { position: relative; display: grid; gap: var(--s-8); padding-left: var(--s-7); }
+.processo__etapas::before,
+.processo__etapas::after {
+  content: '';
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  display: none;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+  inset-block: 0.5rem;
+  left: 0.25rem;
+  width: 2px;
+  border-radius: 2px;
 }
-.motion:not(.is-reduced) .processo__light { display: block; }
-.is-reduced .processo, html:not(.motion) .processo { background: var(--c-after); }
-
-.processo__etapas {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s-5);
+.processo__etapas::before { background: rgb(184 128 255 / 0.18); }
+.processo__etapas::after {
+  background: linear-gradient(var(--c-violet), var(--c-violet-light) 80%, var(--c-violet-white));
+  box-shadow: 0 0 14px 1px rgb(157 78 221 / 0.55);
+  transform: scaleY(var(--fio, 1));
+  transform-origin: top;
 }
-.processo__etapa {
-  position: relative;
-  display: grid;
-  gap: var(--s-3);
-  align-content: start;
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--c-line-strong);
-}
+.processo__etapa { position: relative; display: grid; gap: var(--s-2); }
 .processo__etapa::before {
   content: '';
   position: absolute;
-  top: -0.3125rem;
-  left: 0;
-  width: 0.5625rem;
-  height: 0.5625rem;
+  z-index: 1;
+  top: 0.3rem;
+  left: calc(var(--s-7) * -1);
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: 50%;
-  background: var(--c-violet-light);
-  box-shadow: 0 0 1rem var(--c-violet-glow);
+  background: var(--c-violet-white);
+  box-shadow: 0 0 1rem 2px var(--c-violet-glow);
+  transition: background-color var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out);
 }
-.processo__n {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--c-violet-light);
-  font-variant-numeric: tabular-nums;
-}
-.processo__etapa h3 { font-size: var(--fs-body); }
+.motion .processo__etapa:not(.is-acesa)::before { background: #3a2a55; box-shadow: none; }
+.processo__n { font-size: var(--fs-sm); line-height: 1.2; font-weight: var(--fw-semibold); color: var(--c-violet-light); font-variant-numeric: tabular-nums; }
+.processo__nome { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem); line-height: 1.12; letter-spacing: var(--tracking-title); }
+.processo__frase { max-width: 34rem; font-size: var(--fs-lead); font-weight: var(--fw-light); color: var(--c-text-2); }
 
-@media (max-width: 1023px) {
-  .processo__etapas { grid-template-columns: 1fr; gap: 0; }
-  .processo__etapa {
-    grid-template-columns: auto 1fr;
+/* Desktop com movimento: a seção é alta e o palco fica preso (sticky, sem pin do GSAP). */
+@media (min-width: 1024px) {
+  .motion .processo { height: calc((1 + var(--processo-telas, 2.8)) * 100svh); padding: 0; overflow: visible; }
+  .motion .processo__palco { position: sticky; top: 0; height: 100svh; min-height: 34rem; overflow: hidden; }
+  .motion .processo__fio-luz { display: block; position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(#000 82%, transparent); }
+  .motion .processo__conteudo { position: relative; height: 100%; }
+  .motion .processo .section-heading { position: absolute; inset: calc(var(--header-h) + 7svh) 0 auto; max-width: none; margin: 0; justify-items: center; text-align: center; }
+  .motion .processo .section-heading__title { justify-content: center; font-size: var(--fs-h3); letter-spacing: var(--tracking-title); }
+  .motion .processo .processo__etapas { position: absolute; inset: 0; display: block; padding: 0; }
+  .motion .processo__etapas::before,
+  .motion .processo__etapas::after,
+  .motion .processo__etapa::before { display: none; }
+  .motion .processo__etapa {
+    position: absolute;
+    inset: 47% var(--gutter) auto;
+    justify-items: center;
     gap: var(--s-4);
-    padding: var(--s-5) 0 var(--s-5) var(--s-6);
-    border-top: 0;
-    border-left: 1px solid var(--c-line-strong);
+    text-align: center;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
-  .processo__etapa::before { top: var(--s-5); left: -0.3125rem; margin-top: 0.45em; }
+  .motion .processo__nome { max-width: 15em; font-size: clamp(3rem, 5.6vw, 6.5rem); line-height: 1.02; letter-spacing: var(--tracking-display); }
+  .motion .processo__frase { max-width: 46rem; text-wrap: balance; }
 }

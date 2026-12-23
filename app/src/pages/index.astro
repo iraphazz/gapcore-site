@@ -10,6 +10,7 @@ import Processo from '../sections/Processo.astro';
 import Sobre from '../sections/Sobre.astro';
 import Contato from '../sections/Contato.astro';
 import Universo from '../sections/Universo.astro';
+import '../styles/sections/fim.css';
 import { flags } from '../content/flags';
 ---
 
@@ -18,10 +19,13 @@ import { flags } from '../content/flags';
   {flags.solucoes && <Solucoes />}
   {flags.platform && <Platform />}
   {flags.world && <World />}
+  <!-- Final da página: um só fundo, do World ao rodapé (styles/sections/fim.css) -->
+  <div class="fim">
   {flags.platform && <PlatformRecursos />}
   {flags.projetos && <Projetos />}
   {flags.processo && <Processo />}
   {flags.sobre && <Sobre />}
   {flags.contato && <Contato />}
+  </div>
   {flags.universo && <Universo />}
 </Base>

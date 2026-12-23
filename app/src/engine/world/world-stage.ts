@@ -39,9 +39,9 @@ const keys = (t: number, k: readonly (readonly [number, number])[]) => {
   return mix(k[i]![1], k[i + 1]![1], ease(t, k[i]![0], k[i + 1]![0]));
 };
 /** Passo com mais de uma tela: em que fração do passo cada uma entra. */
-const ENTRADAS: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.4], 3: [0, 0.3, 0.52] };
+const ENTRADAS: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.4] };
 /** No celular, a última entra enquanto o texto do passo ainda está à vista. */
-const ENTRADAS_MOB: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.28], 3: [0, 0.13, 0.28] };
+const ENTRADAS_MOB: Record<number, readonly number[]> = { 1: [0], 2: [0, 0.28] };
 
 /**
  * GAPCORE World (Ajuste 5.5.4).
@@ -64,6 +64,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   cleanups.push(initThemeToggle(section));
   const encaixe = JSON.parse(section.dataset.encaixe ?? '{}') as Encaixe;
   if (reduced || !document.documentElement.classList.contains('motion')) {
+    cleanups.push(loadTitleFont());
     cleanups.push(initStaticGlobe(section, encaixe));
     return () => cleanups.forEach((c) => c());
   }
@@ -186,17 +187,18 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   };
   const spin = (now: number) => {
     raf = 0;
-    if (!visible || document.hidden || !globe) return;
+    if (!visible || document.hidden) return;
     const dt = prevNow ? Math.min(0.05, (now - prevNow) / 1000) : 0;
     prevNow = now;
-    if (girando) {
+    if (girando && globe) {
       drift = (drift + dt * 4) % 360; // 4°/s
       drawGlobe();
     }
+    titulos.forEach((x) => x.live(now));
     raf = requestAnimationFrame(spin);
   };
   const startSpin = () => {
-    if (raf) return;
+    if (raf || !visible || document.hidden) return;
     prevNow = 0;
     raf = requestAnimationFrame(spin);
   };
@@ -209,7 +211,6 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       globe = await createWorldGlobe(canvas!, { dprMax: 1.5 });
       apagado = false;
       drawGlobe();
-      if (visible) startSpin();
     } catch (err) {
       // sem o globo a seção continua: títulos, textos e telas reais seguem
       console.warn('[world] globo ilustrado indisponível', err);
@@ -222,7 +223,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   });
   perto.observe(pin);
   naTela.observe(pin);
-  const onVis = () => !document.hidden && visible && startSpin();
+  const onVis = () => startSpin();
   document.addEventListener('visibilitychange', onVis);
   cleanups.push(() => {
     perto.disconnect();
@@ -251,6 +252,8 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   let trigger: ScrollTrigger | undefined;
   let destino: () => number | null = () => null;
   let titulos: Title3D[] = [];
+  /* A fonte dos títulos só entra depois do load, para não disputar com o Hero; as letras 3D são medidas de novo com ela. */
+  cleanups.push(loadTitleFont());
   const mm = gsap.matchMedia();
 
   /* ── Desktop: a sequência presa ─────────────────────────────────────── */
@@ -263,6 +266,9 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       inicio.push(total);
       total += d;
     });
+    /** Fim do passo 6 e começo da saída. */
+    const FIM = total;
+    total += cfg.saida;
     const E1 = inicio[2]!;
     const E0 = E1 - E;
     const [T0, T1, T2, T3] = cfg.titulo;
@@ -271,6 +277,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       section.style.setProperty('--sobre', String(1 + sobre));
       section.classList.add('is-sobre');
     }
+    section.style.setProperty('--saida', String(cfg.saida));
     section.classList.add('is-pin');
     screens.setMobile(false);
 
@@ -280,12 +287,19 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     titulos = [tMundo, ...tPassos];
     const camadas = createDepthLayers(ceu, { drive: 'external', amount: -14 });
 
+    // "GAPCORE World" acompanha o mouse de leve; toque não conta
+    const onMouse = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') tMundo.point((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    };
+    window.addEventListener('pointermove', onMouse, { passive: true });
+
     let W = 1;
     let H = 1;
     let palco = new DOMRect();
     let tela = new DOMRect();
     const measure = () => {
       globe?.resize();
+      device.style.transform = ''; // o recuo da saída não entra na medida
       const o = pin.getBoundingClientRect();
       const rel = (el: HTMLElement) => {
         const r = el.getBoundingClientRect();
@@ -347,8 +361,8 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     /** Entrada e saída do título de um passo (alturas de tela a partir do começo dele). */
     const janela = (i: number) => {
       const a = inicio[i]!;
-      const fim = i === 1 ? E0 - 0.02 : i < N - 1 ? inicio[i + 1]! : total + 9;
-      return { a, pronto: a + (i < 2 ? 0.27 : 0.2), sai: fim - (i === 1 ? 0.08 : 0.1), fim };
+      const fim = i === 1 ? E0 - 0.02 : i < N - 1 ? inicio[i + 1]! : FIM + 0.42 * cfg.saida;
+      return { a, pronto: a + (i < 2 ? 0.27 : 0.2), sai: fim - (i === 1 ? 0.08 : i < N - 1 ? 0.1 : 0.3), fim };
     };
     const renderTitulos = (t: number, g: GlobeView | null) => {
       const c = g ?? { cx: W / 2, cy: H / 2, r: rP() };
@@ -388,7 +402,8 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       setTela(i, f);
       setSeloDe(t < E1 - 0.1 * E);
       barras.forEach((b, j) => (b.style.transform = `scaleX(${t < abertura ? 0 : j < i ? 1 : j > i ? 0 : f})`));
-      opacity(indice, lin(t, abertura, abertura + 0.12));
+      const recua = lin(t, FIM, FIM + cfg.saida);
+      opacity(indice, lin(t, abertura, abertura + 0.12) * (1 - lin(recua, 0, 0.3)));
       passos.forEach((li, k) => {
         const { a, sai, fim } = janela(k);
         const on = t >= a && t < fim;
@@ -406,7 +421,8 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
 
       // moldura: inteira antes de o globo se limitar a ela
       const d = ease(t, E0 + 0.12 * E, E0 + 0.46 * E);
-      opacity(device, d);
+      opacity(device, d * (1 - 0.94 * ease(recua, 0.08, 0.75)));
+      device.style.transform = recua ? `translateY(${(-0.05 * H * recua).toFixed(1)}px) scale(${(1 - 0.34 * smooth(recua)).toFixed(4)})` : '';
       opacity(legenda, lin(t, 0.55, 0.75) * (1 - lin(t, E1 - 0.24 * E, E1)));
     };
 
@@ -448,6 +464,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       trigger = undefined;
       destino = () => null;
       navigate = () => {};
+      window.removeEventListener('pointermove', onMouse);
       titulos.forEach((x) => x.destroy());
       titulos = [];
       [blur.eyebrow, blur.lead, ...blur.passos].forEach((b: TextBlur) => b.revert());
@@ -455,6 +472,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       ceu.style.opacity = '';
       section.classList.remove('is-pin', 'is-sobre', 'is-oculta', 'is-cheia');
       section.style.removeProperty('--sobre');
+      section.style.removeProperty('--saida');
       limpar();
     };
   });
@@ -599,6 +617,25 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     };
 
   return () => cleanups.forEach((x) => x());
+}
+
+/**
+ * Unbounded (só os títulos do World): baixada depois do load. `fonte-world` no <html> troca família, peso e tamanho de uma
+ * vez, com a fonte já pronta (world.css). Se ela não carregar, os títulos ficam em Inter, no tamanho dela.
+ */
+function loadTitleFont(): () => void {
+  const go = () =>
+    void document.fonts
+      ?.load("500 1em 'Unbounded Variable'")
+      .then((f) => {
+        if (!f.length) return;
+        document.documentElement.classList.add('fonte-world');
+        requestRefresh();
+      })
+      .catch(() => {});
+  if (document.readyState === 'complete') go();
+  else window.addEventListener('load', go, { once: true });
+  return () => window.removeEventListener('load', go);
 }
 
 /** Movimento reduzido / sem pin: o globo ilustrado parado (Brasil de frente), desenhado quando a seção chega perto. */

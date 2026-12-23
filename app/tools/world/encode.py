@@ -2,13 +2,14 @@
 
 Saída: public/media/world/<tema>/<tela>-<largura>.{avif,webp}
 """
-import os
+import os, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.environ.get("WORLD_RAW", r"C:\Users\rapha\Downloads\Gapcorev2\platform-local\capturas\world")
 DST = os.path.join(HERE, "..", "..", "public", "media", "world")
-SCREENS = ["w-brasil", "w-estado", "w-cidade", "w-comercios", "w-centro", "w-detalhe", "w-adicionado", "crm-world-kanban"]
+SCREENS = ["w-brasil", "w-estado", "w-cidade", "w-comercios", "w-centro", "w-detalhe", "crm-world-kanban"]
 WIDTHS = [1600, 2880]
+SCREENS = sys.argv[1:] or SCREENS  # py tools/world/encode.py crm-world-kanban: só essa tela
 
 total = 0
 for theme in ("night", "sunrise"):

@@ -9,10 +9,10 @@ export const flags = {
   solucoes: true,
   platform: true,
   world: true,
-  /** Mostra só "Demonstrações" (Platform e World). Projetos de clientes: apenas se content/projetos.ts tiver itens. */
-  projetos: true,
+  /** Desligada (Ajuste 5.6): "Demonstrações" repetia Platform e World. Volta quando content/projetos.ts tiver projetos de clientes. */
+  projetos: false,
   projetosClientes: projetos.length > 0,
-  /** Etapas com os nomes do dono. Frases de cada etapa: rascunho pendente (Decisão 4). */
+  /** Nomes e frases das etapas: textos do dono. */
   processo: true,
   /** Sem texto aprovado (Decisão 4). */
   sobre: false,

@@ -11,7 +11,8 @@ import styles from './GlassReveal.module.css';
  * Revelação da Marca em Vidro (Fase 5.5, 6.2). Motor portado em engine/gl/glass-reveal (zanwei/glass-icon-reveal,
  * MIT; ver NOTICE.ts). Parte do preset "dark" com halo e contorno violeta; o tempo da revelação vem da rolagem
  * (0 … endOf(P)), sem loop e sem clique. O canvas ocupa só a área do logo.
- * Movimento reduzido: o quadro parado do original (time ≈ 1,4 s). Sem WebGL2: a máscara CSS do logo.
+ * Movimento reduzido ou sem WebGL2: a máscara CSS do logo, igual ao estado final (o quadro parado do original deformava a
+ * ponta do símbolo na borda do vidro).
  */
 interface Props {
   /** URL do PNG/SVG da marca (só a forma é usada). */
@@ -20,12 +21,13 @@ interface Props {
   label: string;
   /** Elemento que mede a rolagem (seletor dentro da seção). Padrão: a própria seção. */
   scrollTarget?: string;
+  /** Onde a revelação começa (sintaxe do ScrollTrigger). */
+  start?: string;
   /** Parte da rolagem (0–1) em que a revelação termina. */
   until?: number;
   className?: string;
 }
 
-const REDUCED_TIME = 1.4;
 // Violeta GAPCORE (tokens: --c-violet-light #b880ff, --c-violet #9d4edd) em vez do azul frio fixo do original.
 const HALO: [number, number, number] = [0.722, 0.502, 1.0];
 const RIM: [number, number, number] = [0.91, 0.86, 1.0];
@@ -42,7 +44,7 @@ function canWebGL2(): boolean {
   }
 }
 
-export default function GlassReveal({ logo, label, scrollTarget, until = 0.8, className }: Props) {
+export default function GlassReveal({ logo, label, scrollTarget, start = 'top top', until = 0.8, className }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
   // Até o primeiro desenho do vidro, a máscara CSS segura o lugar (nunca uma área vazia).
@@ -54,23 +56,22 @@ export default function GlassReveal({ logo, label, scrollTarget, until = 0.8, cl
       const sec = wrap.current?.closest('section');
       if (!sec || prefersReducedMotion()) return null;
       const target = scrollTarget ? sec.querySelector(scrollTarget) ?? sec : sec;
-      return { trigger: target, start: 'top top', end: 'bottom bottom' };
+      return { trigger: target, start, end: 'bottom bottom' };
     },
-    [scrollTarget],
+    [scrollTarget, start],
     0,
   );
 
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    if (!canWebGL2()) {
+    if (prefersReducedMotion() || !canWebGL2()) {
       setFallback(true);
       return;
     }
-    const reduced = prefersReducedMotion();
     const tier = qualityTier();
     const small = detectCapabilities().phone || window.innerWidth < 768;
-    const TEX = !reduced && tier === 'B1' && !small ? 1024 : 512;
+    const TEX = tier === 'B1' && !small ? 1024 : 512;
     let disposed = false;
     let cleanup = () => {};
     void Promise.all([import('../../engine/gl/glass-reveal/renderer'), import('../../engine/gl/glass-reveal/timeline'), import('../../engine/gl/glass-reveal/sdf')]).then(
@@ -81,8 +82,9 @@ export default function GlassReveal({ logo, label, scrollTarget, until = 0.8, cl
           // sem arco-íris chamativo: dispersão ~0,6 e colorBleed ~0,35 (preset dark: 0,9 e 0,45)
           dispersion: 0.6,
           colorBleed: 0.35,
+          tileSize: 300,
         };
-        const live = { current: { settings, time: reduced ? REDUCED_TIME : 0, halo: HALO, rim: RIM } };
+        const live = { current: { settings, time: 0, halo: HALO, rim: RIM } };
         const engine = startGlassEngine(el, TEX, live);
         if (!engine) {
           setFallback(true);
@@ -99,7 +101,6 @@ export default function GlassReveal({ logo, label, scrollTarget, until = 0.8, cl
         });
         engineRef.current = {
           setTime: (t) => {
-            if (reduced) return;
             live.current.time = t;
             engine.invalidate();
           },

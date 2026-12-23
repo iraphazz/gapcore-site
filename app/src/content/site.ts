@@ -42,13 +42,13 @@ export const nav: NavItem[] = [
 
 export const processo = {
   titulo: 'Como trabalhamos',
-  /** Nomes das etapas: texto do dono. */
+  /** Nomes e frases das etapas: textos do dono. */
   etapas: [
-    'Entendimento do negócio',
-    'Identificação das necessidades',
-    'Planejamento da solução',
-    'Desenvolvimento e implementação',
-    'Acompanhamento e evolução',
+    { nome: 'Entendimento do negócio', frase: 'Conversamos para conhecer a sua operação e o que você quer resolver.' },
+    { nome: 'Identificação das necessidades', frase: 'Definimos o que precisa mudar e o que vem primeiro.' },
+    { nome: 'Planejamento da solução', frase: 'Você recebe a proposta do que será feito antes de começarmos.' },
+    { nome: 'Desenvolvimento e implementação', frase: 'Construímos, testamos e colocamos para funcionar.' },
+    { nome: 'Acompanhamento e evolução', frase: 'Seguimos com ajustes e melhorias conforme o uso.' },
   ],
 } as const;
 

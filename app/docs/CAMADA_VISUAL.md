@@ -428,3 +428,65 @@ em terra; `globo.json` 129 KB gzip) e o tamanho do ponto acompanha o raio (`dotS
 
 **Limite conhecido.** Na primeira passagem, com o Chrome sem cache de shaders, há quadros isolados de até ~250 ms nas trocas
 de tela (compilação na GPU, sem script); depois de recarregar, nenhum no desktop.
+
+## 5.6 e Fase 6 — Fonte e movimento do World, correções e final da página (2026-12-22)
+
+Backup: `Gapcorev2/backup-pre-final/`. Capturas: `docs/capturas-camada-visual/final-5.6/` (só no computador local).
+
+### Títulos do World
+- **Fonte:** Unbounded 500, só em "GAPCORE World" e nos seis passos. `@fontsource-variable/unbounded` 5.3.1, SIL OFL 1.1,
+  Copyright 2022 The Unbounded Project Authors; texto em `public/licenses/LICENSE-unbounded.txt`. Só o recorte latin (51 KB),
+  `font-display: swap`, pedido depois do `load` da página; as letras são medidas de novo quando a fonte chega (`fonte-world`).
+- **Relevo:** profundidade 0,24 em, giro de repouso 14°, laterais #5b2f98 / #3a1c66.
+- **Movimento** (`live()` em `title3d.ts`): onda por letra, brilho da esquerda para a direita e inclinação pelo mouse (só no
+  título principal; medido até 4,8°). Um único rAF, o mesmo do globo, soma o movimento à pose que vem da rolagem.
+- Tempo parado de "GAPCORE World": de ~1 para 0,65 tela.
+
+### Correções e causas
+| Defeito | Causa | Correção |
+|---|---|---|
+| Nome real fora do cartão do mapa | a tela `w-adicionado` e o Kanban usavam o estabelecimento real | tela removida; Kanban recapturado nos dois temas com "Restaurante (exemplo)"; o ponto voa direto do mapa ao cartão |
+| Faixas serrilhadas no Contato | salto do `mod()` em diagonal, fios de `1/abs(d)` mais finos que um pixel e canvas a meia resolução | ondulação contínua, anéis gaussianos largos e ruído de 1/255 contra faixas (`light-field-shader.ts`) |
+| Símbolo granulado | PNG de 231 × 162 com ruído de compressão no alfa, que o campo de distância lia como borda | contorno vetorial tirado do PNG original (`tools/brand/vetorizar.py`; sobreposição 99,4%) e limiar no alfa (`sdf.ts`) |
+| Símbolo deformado no movimento reduzido | o quadro parado do vidro refratava a ponta do símbolo | nesse modo aparece o símbolo final, sem WebGL |
+| Textos do World colados na borda (sem JS e reduzido) | `.platform__telas` zerava o recuo; anterior a este ajuste | recuo da página nesses dois modos |
+
+### Final da página
+- **Saída do World** (`WORLD_LIGHT.desktop.saida` = 0,75 tela): a tela recua e apaga enquanto o rodapé do World e os recursos
+  sobem por cima. World → rodapé tem um só fundo (`fim.css`).
+- **Recursos da Platform** (`engine/fim/fim-stage.ts`): mesmos textos, quatro profundidades, colunas desencontradas.
+- **Como trabalhamos** (`engine/fim/processo.ts`): palco em `position: sticky`, 0,58 tela por etapa, fio em canvas 2D
+  desenhado só quando a rolagem muda. Abaixo de 1024 px: lista com o fio ao lado, sem pin. Substitui `engine/processo/`.
+- **Contato:** 165svh (antes 210), começa 45svh sobre o fim de Como trabalhamos; luz, símbolo e chamada na mesma cena. Quem
+  chega pelo teclado ou pelo menu vê a chamada pronta.
+- `flags.projetos = false`: volta quando houver projetos de clientes. Sobre e Universo seguem desligados.
+
+### Validação
+Chrome isolado, sem interface, D3D11 (RTX 3060); números do servidor de desenvolvimento. JS inicial do build: 82 KB gzip.
+
+| Item | Status | Método | Evidência |
+|---|---|---|---|
+| Build e tipos | ok | `npm run build` | 0 erros; aviso de tamanho do three já existia |
+| Títulos em 1920, 1440, 1024, 390, 360 | ok | capturas no anel, em repouso e nos 6 passos | `tit-*.jpg`, `titulo-em-movimento.mp4` |
+| Voo até o Kanban | ok | posição do ponto sobre a captura: desvio de até 0,5 px em 1440 e 390 | `voo-*.jpg` |
+| Encaixe do globo na tela real | ok | 12 capturas em volta da troca, 1440 | `enc-1440.jpg` |
+| World → rodapé a cada 0,2 tela, ida e volta, 1440 e 390 | ok | capturas + contagem de pontos claros: nenhuma tela vazia | `fim-*.jpg` |
+| Luz e símbolo, antes e depois | ok | recortes ampliados | `contato-recortes-antes-depois.png`, `logo-silhuetas-sobrepostas.png` |
+| Reduzido, sem JS, `?nogl` em 1440, 1024, 768, 390, 360 | ok | capturas; textos visíveis e largura da página | `modos2-*.jpg` |
+| Teclado e menu | ok | 12 paradas de Tab, todas visíveis; 5 âncoras | sem arquivo |
+| Árvore de acessibilidade | parcial | títulos e as 5 etapas presentes; em desktop, os títulos de Platform e World só entram na árvore quando a cena está na tela (já era assim) | sem arquivo |
+| Regressão de Hero, Soluções e Platform | ok | capturas em 1440 e 390, conferidas a olho | `reg0-*.jpg`, `reg-1440.jpg` |
+| Memória, cenas, Lenis, console | ok | 3 voltas: 32,5 → 32,9 MB; pico de 2 cenas; 1 Lenis; console limpo | sem arquivo |
+
+| FPS (pior quadro) | 1440 | 390 |
+|---|---|---|
+| Título animado, primeira visita | 156 (200 ms, um quadro) | 156 (194 ms, um quadro) |
+| World → recursos | 160 (55 ms) | 130 (24 ms) |
+| Como trabalhamos | 165 (7 ms) | 147 (18 ms) |
+| Contato | 165 (6 ms) | 154 (12 ms) |
+| Volta | 165 (12 ms) | 138 (109 ms) |
+
+O quadro de ~200 ms do título aparece só na primeira visita, sem script associado; na segunda visita da mesma página, nenhum
+quadro passou de 20 ms em 8 s.
+
+**Não testado:** aparelhos reais, leitor de tela, Safari e Firefox.

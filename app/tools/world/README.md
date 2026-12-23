@@ -12,7 +12,7 @@
 Overpass (overpass-api.de), 21/12/2026: **2.500 estabelecimentos** (o mesmo teto do produto; a tela mostra
 "mostrando os primeiros encontrados"), base OSM de 2026-12-21T18:49:46Z. Consulta idêntica à do backend
 (`internal/world/overpass.go`). Detalhes em `data/meta.json`.
-Estabelecimento do passo 6: **Caprese** (restaurante, Praça Olívio Amorim, 10 — `node/14447508601`), com endereço, telefone,
+Estabelecimento do passo 6 (só aparece no cartão do mapa, `w-detalhe`): **Caprese** (restaurante, Praça Olívio Amorim, 10 — `node/14447508601`), com endereço, telefone,
 site e horário do OSM.
 
 ## Arquivos
@@ -21,6 +21,7 @@ site e horário do OSM.
 | `fetch_data.py` | Busca única: Overpass (Florianópolis) + IBGE (estados, municípios de SC, malhas). Não consulta de novo se o arquivo existe. | Overpass, IBGE |
 | `data/` | `overpass-4205407.json` (resposta bruta, ODbL), `meta.json`, `ibge/*.json` | — |
 | `capture.py` | Capturas reais a 2× nos dois temas. Chrome isolado com `--host-resolver-rules`: só 127.0.0.1, IBGE e OpenFreeMap resolvem; a Inter vem do pacote local. Perfil persistente (cache em disco) em `platform-local/capturas/world-chrome-profile`. | IBGE, OpenFreeMap |
+| `capture.py kanban` | Refaz só o Kanban de destino (`crm-world-kanban`), com o cartão "Restaurante (exemplo)" | nenhuma (só 127.0.0.1) |
 | `encode.py` | AVIF + WebP (1600 e 2880 px) em `public/media/world/<tema>/` | — |
 | `build_globe.py` | Dados do globo ilustrado (`public/media/world/globo.json`): Natural Earth 1:110m do pacote `world-atlas` já instalado + contornos do IBGE guardados | — |
 
@@ -33,6 +34,7 @@ lê o arquivo do Overpass (nunca a rede) e responde "loading" até a captura cha
 py tools/platform/demo_api.py 8091
 cd ../../platform-local/GapCorePlatform-main && set API_PROXY_TARGET=http://127.0.0.1:8091 && npx vite --port 5173 --strictPort --host 127.0.0.1
 py tools/world/capture.py ensaio   # roteiro sem OpenFreeMap (confere o fluxo)
+py tools/world/capture.py kanban   # só o Kanban de destino, sem internet
 py tools/world/capture.py          # captura real (OpenFreeMap: precisa de autorização do dono)
 py tools/world/encode.py
 py tools/world/build_globe.py

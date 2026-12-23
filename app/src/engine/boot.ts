@@ -9,7 +9,7 @@ import { heroTitleIntro } from './motion/split';
 import { initMagnetic } from './motion/magnetic';
 import { initHeroTransition } from './light/hero-transition';
 import { initSolucoes, initSolucoesStage } from './warp/solucoes';
-import { initProcesso } from './processo/processo-stage';
+import { initFim } from './fim/fim-stage';
 import { initPlatformStage } from './platform/platform-stage';
 import { initWorldStage } from './world/world-stage';
 import { registerLightScenes } from './gl/adapters/light';
@@ -36,7 +36,7 @@ export function boot(): void {
     if (solucoes) initSolucoesStage(solucoes, sol, { reduced });
     initPlatformStage({ reduced });
     initWorldStage({ reduced });
-    initProcesso({ reduced });
+    initFim();
     // Projetos: o pin horizontal só existe com a flag e projetos reais (hoje: desligado, nada é baixado)
     const trilho = document.querySelector<HTMLElement>('[data-projetos-trilho]');
     if (trilho) void import('./projetos/projetos-horizontal').then(({ initProjetosHorizontal }) => initProjetosHorizontal(trilho.closest('section')!));

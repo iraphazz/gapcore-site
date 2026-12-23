@@ -4,21 +4,26 @@ import SectionHeading from '../components/SectionHeading.astro';
 import { processo } from '../content/site';
 ---
 
-<!-- Fase 5.5: o único Gradient Reveal do trecho Processo/Sobre e o título que converge (engine/processo/processo-stage.ts) -->
+<!--
+  Como trabalhamos (Fase 6, engine/fim/processo.ts). Desktop com movimento: uma etapa por vez, ligadas por um fio de luz
+  que avança com a rolagem. Celular e tablet: lista vertical com o fio ao lado. Sem JS ou com movimento reduzido: a lista.
+-->
 <section class="section processo" id="processo" aria-labelledby="processo-title" data-processo>
-  <canvas class="processo__light" aria-hidden="true" data-light-canvas></canvas>
-  <div class="container">
-    <SectionHeading id="processo-title" eyebrow="Processo" title={processo.titulo} blurIn={['eyebrow']} />
-    <!-- Fase 6: linha com MotionPath acompanhando a rolagem; frases por etapa após a Decisão 4 -->
-    <ol class="processo__etapas" role="list">
-      {
-        processo.etapas.map((etapa, i) => (
-          <li class="processo__etapa">
-            <span class="processo__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            <h3 data-text-blur>{etapa}</h3>
-          </li>
-        ))
-      }
-    </ol>
+  <div class="processo__palco" data-processo-palco>
+    <canvas class="processo__fio-luz" aria-hidden="true" data-processo-canvas></canvas>
+    <div class="container processo__conteudo">
+      <SectionHeading id="processo-title" eyebrow="Processo" title={processo.titulo} />
+      <ol class="processo__etapas" role="list" data-processo-etapas>
+        {
+          processo.etapas.map((e, i) => (
+            <li class="processo__etapa" data-processo-etapa>
+              <span class="processo__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="processo__nome" data-text-blur="cena">{e.nome}</h3>
+              <p class="processo__frase" data-text-blur="cena">{e.frase}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
   </div>
 </section>

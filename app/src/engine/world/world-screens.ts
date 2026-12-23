@@ -30,7 +30,7 @@ export interface Screens {
 const RATIO = 1440 / 900;
 const FULL: Camera = { x: 0.5, y: 0.5, scale: 1 };
 
-export function createScreens(box: HTMLElement, voo: { de: Ponto; ate: Ponto; curva: Ponto[] }): Screens | null {
+export function createScreens(box: HTMLElement, voo: { de: Ponto; ate: Ponto; curva: Ponto[]; mob: Camera }): Screens | null {
   const layers = Array.from(box.querySelectorAll<HTMLElement>('[data-world-layer]'));
   const svg = box.querySelector<SVGSVGElement>('[data-world-voo]');
   const rastro = box.querySelector<SVGPathElement>('[data-world-rastro]');
@@ -72,9 +72,9 @@ export function createScreens(box: HTMLElement, voo: { de: Ponto; ate: Ponto; cu
     hideVoo();
   };
 
-  /** O ponto sai do estabelecimento no mapa e pousa na coluna "Novo lead" do Kanban. */
-  const fly = (t: gsap.core.Timeline) => {
-    const a = place(LAST - 1, voo.de);
+  /** O ponto sai do estabelecimento no mapa, no enquadramento em que o mapa está, e pousa no card de exemplo do Kanban. */
+  const fly = (t: gsap.core.Timeline, de: { x: number; y: number; scale: number }) => {
+    const a = { x: de.x + voo.de.x * base() * de.scale, y: de.y + (voo.de.y * base() * de.scale) / RATIO };
     const b = place(LAST, voo.ate);
     const [c1, c2] = voo.curva.map((c) => ({ x: a.x + (b.x - a.x) * c.x, y: a.y - h * c.y }));
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -123,17 +123,26 @@ export function createScreens(box: HTMLElement, voo: { de: Ponto; ate: Ponto; cu
       return;
     }
     const kanban = k === LAST && k > prev;
-    // num salto direto para o Kanban, a tela de baixo é a do estabelecimento já adicionado, de onde o ponto parte
+    // num salto direto para o Kanban, a tela de baixo é a do estabelecimento no mapa, de onde o ponto parte
     const under = kanban ? LAST - 1 : prev;
-    if (kanban && under !== prev) gsap.set(imgs[under]!, pose(opening(under)));
+    if (kanban && under !== prev) gsap.set(imgs[under]!, pose(final(under)));
     layers.forEach((l, i) => gsap.set(l, { autoAlpha: i === k || i === under ? 1 : 0, zIndex: i === k ? 2 : i === under ? 1 : 0, clipPath: 'none' }));
     gsap.set(imgs[k]!, pose(opening(k)));
     const t = gsap.timeline({ onComplete: () => settle(k) });
     tl = t;
     if (k > prev) {
-      const at = kanban ? 0.45 : 0;
+      // celular: a tela mostrava o card do estabelecimento; ela anda até o ponto do mapa antes de o voo começar
+      const anda = kanban && mobile ? 0.45 : 0;
+      const at = kanban ? 0.45 + anda : 0;
       t.fromTo(layers[k]!, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power2.inOut' }, at);
-      if (kanban) fly(t);
+      if (kanban) {
+        const m = imgs[under]!;
+        const de = mobile ? pose(voo.mob) : { x: Number(gsap.getProperty(m, 'x')), y: Number(gsap.getProperty(m, 'y')), scale: Number(gsap.getProperty(m, 'scaleX')) };
+        if (mobile) t.to(m, { ...de, duration: anda, ease: 'power2.inOut' }, 0);
+        const v = gsap.timeline();
+        fly(v, de);
+        t.add(v, anda);
+      }
     } else t.fromTo(layers[k]!, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: 'none' }, 0);
     if (!mobile && cams[k]!.desk) t.to(imgs[k]!, { ...pose(final(k)), duration: 1.5, ease: 'power2.inOut' }, kanban ? 2.05 : 0.45);
   };

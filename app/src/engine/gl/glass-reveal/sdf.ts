@@ -79,8 +79,9 @@ function buildSdf(canvas: HTMLCanvasElement, TEX: number): Float32Array {
   const inner = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const a = alpha[i * 4 + 3]! / 255;
-    if (a >= 1) { outer[i] = 0; inner[i] = INF; }
-    else if (a <= 0) { outer[i] = INF; inner[i] = 0; }
+    // GAPCORE: alfa quase 0 ou quase 1 é ruído de compressão, não borda (cada ponto desses virava um grão no campo)
+    if (a >= 0.97) { outer[i] = 0; inner[i] = INF; }
+    else if (a <= 0.03) { outer[i] = INF; inner[i] = 0; }
     else {
       const dd = 0.5 - a;
       outer[i] = dd > 0 ? dd * dd : 0;
