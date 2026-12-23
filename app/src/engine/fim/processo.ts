@@ -32,12 +32,14 @@ export function initProcesso(): () => void {
     const blur = textos();
     let W = 1;
     let H = 1;
+    let A = 1;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = canvas.clientWidth;
-      H = canvas.clientHeight;
+      H = canvas.parentElement!.clientHeight; // a tela; o canvas é mais alto (processo.css)
+      A = canvas.clientHeight;
       canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
+      canvas.height = Math.round(A * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     /** Altura do fio no ponto u; depois da última etapa ele desce para o Contato. */
@@ -57,7 +59,7 @@ export function initProcesso(): () => void {
       };
       const ini = c - 0.66;
       const fim = c + 0.66;
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, A);
       ctx.lineCap = 'round';
       risco(ini, fim);
       ctx.lineWidth = 1.5;
@@ -113,6 +115,8 @@ export function initProcesso(): () => void {
       const i = Math.min(N - 1, Math.floor(v));
       const c = i >= N - 1 ? N - 1 : i + ease(v - i, 0.42, 1);
       const desce = ease(t, telas - 0.3, telas + 0.35);
+      // o fio se dissolve enquanto a luz do Contato sobe, antes de o título dele se formar por cima
+      canvas.style.opacity = (1 - ease(t, telas + 0.12, telas + 0.5)).toFixed(3);
       fio(c, t < 0 ? mix(-0.7, 0, chega) : c + 0.24 * desce);
       etapas.forEach((e, k) => {
         const entra = k === 0 ? lin(t, -0.55, -0.1) : lin(c, k - 0.66, k - 0.1);
@@ -139,6 +143,7 @@ export function initProcesso(): () => void {
       st.kill();
       blur.flat().forEach((b) => b.revert());
       etapas.forEach((e) => (e.style.opacity = e.style.transform = ''));
+      canvas.style.opacity = '';
       section.style.removeProperty('--processo-telas');
     };
   });

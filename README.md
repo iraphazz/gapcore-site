@@ -16,8 +16,8 @@ npm run build    # checagem de tipos + versão final em app/dist
 - **Hero:** figura de partículas e luz violeta
 - **Soluções:** CoreFlow, CoreMedia, Desenvolvimento Web e Tráfego Pago, num carrossel em tela cheia
 - **GAPCORE Platform:** gravações reais do produto, com dados ilustrativos
-- **GAPCORE World:** globo, títulos em 3D com movimento (fonte Unbounded) e telas reais com dados do OpenStreetMap
-- **Recursos da Platform:** quatro recursos, módulos e segurança
+- **GAPCORE World:** globo com uma onda de luz atrás, títulos em 3D com movimento (fonte Unbounded) e telas reais com dados do OpenStreetMap
+- **Recursos da Platform:** quatro cartas que sobem curvadas e pousam numa grade, módulos e segurança
 - **Como trabalhamos:** cinco etapas ligadas por um fio de luz
 - **Contato:** a luz sobe, o símbolo se forma em vidro e a chamada leva ao WhatsApp
 - `/experiences/coremedia/`: experiência CoreMedia em página própria

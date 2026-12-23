@@ -1,0 +1,146 @@
+GAPCORE V2: AJUSTE 5.7. CARTAS NOS RECURSOS, ONDA NO WORLD, TRÊS CORREÇÕES E GITHUB
+
+Diretório: C:\Users\rapha\Downloads\Gapcorev2\gapcore-v2 (site em app\)
+Execute do início ao fim sem parar para perguntar. Pare só se houver risco de perda de dados ou um segredo encontrado antes do envio.
+Se algo aqui não bater com o código atual, vale o código: adapte, preserve a intenção e relate.
+
+======================================================================
+1. CONTEXTO E REGRAS
+======================================================================
+
+Leia primeiro: app\docs\CAMADA_VISUAL.md (seções 5.5.4 e "5.6 e Fase 6"), referencias\21st-dev\LEIA-ME.md, card-deal.txt e siri-wave.txt.
+
+O dono aprovou o site até aqui e enviou dois componentes novos:
+  - Card Deal: cartas que sobem curvadas como papel e pousam numa grade.
+  - Siri Wave: onda de luz em WebGL.
+
+Regras que continuam valendo:
+  - Backup antes de alterar: Gapcorev2\backup-pre-cards-e-onda\ (sem node_modules, dist e .astro). Não sobrescreva backups antigos.
+  - Não toque em GapCode-main, legado\, platform-local\ nem PRODUCT.md. Não altere os originais em referencias\21st-dev\.
+  - Porta 4321, nunca 5500. No Windows, use py, não python.
+  - Sem tela de carregamento. Não altere nem gere de novo os vídeos originais. Sem geração paga.
+  - Não invente textos, números, clientes nem recursos. Use só os textos que já existem em app\src\content\.
+  - Sem shadcn, Tailwind, fontes novas ou dependências novas: os componentes são adaptados aos tokens e motores do projeto.
+  - Um só Lenis. No máximo 2 cenas WebGL pesadas ao mesmo tempo (gl-budget).
+  - Hero, Soluções e Platform estão aprovados: não mude o visual deles.
+  - Sem acesso a Overpass, IBGE ou OpenFreeMap.
+
+======================================================================
+2. CARTAS NOS RECURSOS DA PLATFORM (Card Deal)
+======================================================================
+
+Onde: PlatformRecursos.astro, depois do World. São quatro recursos (Automações, Conversas no CRM, Propostas e tarefas, Equipe e papéis), hoje só texto solto. Eles viram as quatro cartas. O carrossel de Soluções NÃO muda.
+
+2.1 Resultado esperado, desktop (>= 1024 px)
+  - "GAPCORE Platform" aparece no centro e sobe, desfoca e some quando a primeira carta começa a subir.
+  - Uma carta por vez sai do canto inferior do seu lado, quase de perfil, curvada. Ela se enche de luz violeta, se desenrola e pousa na grade 2 x 2. A luz escoa quando a próxima pousa.
+  - Com as cartas pousadas, uma luz violeta atrás da grade aparece nos vãos e segue o mouse de leve.
+  - Depois vêm Módulos, Próximos módulos e Segurança, com os textos atuais, e a página segue para "Como trabalhamos" sem corte de fundo.
+  - Rolagem total da cena: comece com 2,4 telas (o original usa 3,6) e ajuste olhando. As quatro cartas prontas devem ficar paradas tempo suficiente para ler, sem tela vazia antes ou depois.
+
+2.2 Visual
+  - Nada de carta branca nem azul. Superfície violeta quase preta, borda fina clara, texto claro; cheia de luz: violeta da marca com texto que mantenha contraste AA.
+  - Título e texto da carta com tamanho de leitura normal (texto >= 16 px em 1440). Sem ícones inventados.
+
+2.3 Cuidados técnicos com o original
+  - O original cria seu próprio rAF e suaviza a rolagem outra vez por cima do Lenis. Aqui a cena é função pura da rolagem, como o resto de engine\fim\: mesmo quadro na ida, na volta e depois de um refresh. Só a luz do mouse pode ter suavização própria, e ela para quando chega ao alvo ou sai da tela.
+  - Ele repete a face em 24 tiras, com duas cópias em cada: cerca de 200 cópias do conteúdo para 4 cartas. Meça. Reduza as tiras se a curva continuar lisa, e deixe as tiras fora do desenho quando a carta estiver plana ou fora da cena.
+  - Os textos reais existem uma vez só no HTML (h3 e p, visíveis ao leitor de tela e ao Ctrl+F). As cópias das tiras são criadas por script, com aria-hidden.
+  - position: sticky não funciona dentro de ancestral com overflow: hidden. Confira.
+  - Prefira TypeScript puro em engine\fim\. Use ilha React só se houver motivo, e registre-o.
+  - Remova a animação antiga de initRecursos que ficar sem uso.
+
+2.4 Outros modos
+  - 768 a 1023 px: grade 2 x 2 se os textos couberem com folga; senão, uma coluna.
+  - Celular: uma coluna, cartas em largura cheia, com curva menor. A altura acompanha o texto: nenhum texto cortado em 390 e 360 px. Se o pin ficar longo ou pesado, faça cada carta pousar em fluxo, sem pin.
+  - Movimento reduzido e sem JS: grade pronta, plana, em fluxo, sem as telas extras de rolagem.
+
+======================================================================
+3. ONDA NO WORLD (Siri Wave)
+======================================================================
+
+Decisão: só no World, variante "wave". Não entra na seção Platform (CRM): lá os vídeos do produto já se movem, e a onda disputaria a leitura. A variante "fluid-dots" não é usada.
+
+3.1 Resultado esperado
+  - A onda passa de ponta a ponta da tela, ATRÁS do globo, na altura do título "GAPCORE World": um sinal que atravessa o planeta.
+  - Ordem de trás para a frente: céu, onda, letras de trás, globo, letras da frente. O disco do globo cobre a onda; se o interior do globo for transparente, recorte a onda pelo contorno dele, com borda suave.
+  - Entra crescendo do centro para os lados quando o globo termina de se afastar, junto com a volta do título. É mais forte em "GAPCORE World".
+  - Nos passos 1 e 2 enfraquece e acompanha a posição do globo. Nos passos 3 a 6, com as telas reais, fica bem apagada atrás da moldura (parta de 15 a 20%) ou some, o que deixar o texto mais legível. Na saída, apaga com a cena.
+  - Título, textos e selo "Ilustração" legíveis em todos os momentos. A onda é fundo, não protagonista.
+
+3.2 Visual
+  - O original é arco-íris. Refaça as quatro faixas na paleta da marca (violeta branco, violeta claro, violeta, violeta profundo). Nada de verde, amarelo ou vermelho.
+  - Sem fundo preto, cantos arredondados ou caixa: saída com transparência correta (alfa pré-multiplicado), sem retângulo visível em volta e sem faixas de degradê (use ruído leve).
+  - O original é um quadrado. Adapte à tela larga: a onda chega às bordas e some nelas de forma suave.
+
+3.3 Técnica
+  - Registre em gl-budget.ts como cena pesada, preemptível, com prioridade MENOR que a do globo. Fallback: um traço de luz estático em CSS, coerente com a onda.
+  - Resolução interna de 0,5 a 0,75, com DPR limitado. Canvas próprio. Pare fora da tela, com a aba oculta e quando a opacidade for zero.
+  - A posição e a força saem do mesmo t de world-stage.ts; só a oscilação usa tempo. Use o rAF que já existe no World, sem abrir outro.
+  - Trate perda e volta de contexto WebGL. Se o shader não compilar, use o fallback: o original lança erro e quebraria a cena.
+  - Compile o shader antes de a cena entrar na tela, para não piorar o quadro de ~200 ms da primeira visita. Compare antes e depois.
+  - Celular: mesma ideia, menor e mais barata. Se cair abaixo de 50 FPS ou atrapalhar o texto, use o fallback.
+  - Movimento reduzido, sem JS e ?nogl: fallback estático ou nada.
+
+======================================================================
+4. TRÊS CORREÇÕES (vistas nas capturas final-5.6)
+======================================================================
+
+4.1 Saída do World, desktop (fim-1440-ida-0.jpg, quadros 0.6 a 1.2): o texto do rodapé do World passa por cima da tela do CRM enquanto ela apaga, e os textos se misturam. O texto só pode aparecer quando a tela já não for legível atrás dele. Combine com a entrada das cartas, sem criar tela vazia.
+4.2 Como trabalhamos -> Contato, desktop (quadros 5.6 a 6.2): há um corte horizontal reto no fundo, e o fio de luz termina de repente nele. O halo e o fio devem se dissolver e chegar ao Contato sem linha visível.
+4.3 Como trabalhamos, celular (fim-390-ida-0.jpg, quadros 2.6 a 4.0): o fio passa por cima dos números e da primeira letra das etapas. Dê ao fio uma coluna própria à esquerda e recue números, títulos e frases.
+
+Ache a causa antes de corrigir e confirme com captura antes e depois.
+
+======================================================================
+5. VERIFICAÇÃO
+======================================================================
+
+Registre status, método e evidência. Nunca afirme um teste que não rodou. ABRA as capturas e olhe. Pasta: app\docs\capturas-camada-visual\cards-onda-5.7\.
+
+ 1. npm run build sem erros novos.
+ 2. Do World ao Contato: capturas a cada 0,2 tela, ida e volta, em 1440 e 390. Nenhuma tela vazia, corte reto ou texto sobre texto.
+ 3. Cartas: em voo, cheias de luz, pousando e pousadas, em 1920, 1440, 1024, 768, 390 e 360. Sem emendas entre as tiras e sem texto cortado.
+ 4. Onda: abertura e os 6 passos, em 1440 e 390. Contraste dos textos sobre a onda no pior ponto: AA.
+ 5. Um vídeo curto de cada efeito em movimento.
+ 6. As três correções, antes e depois.
+ 7. Movimento reduzido, sem JS e ?nogl em 1440 e 390. Página nunca mais larga que a tela.
+ 8. Teclado, âncoras do menu e árvore de acessibilidade (cada recurso lido uma vez só).
+ 9. FPS e pior quadro no World e nas cartas, primeira e segunda visita, comparados com a 5.6. Pico do gl-budget <= 2, Lenis = 1, memória estável em 3 voltas, console limpo, JS inicial até 120 KB gzip.
+10. Regressão visual de Hero, Soluções, Platform e Contato; encaixe do globo e voo até o Kanban continuam exatos.
+
+Registro:
+  - CAMADA_VISUAL.md: seção "5.7", e as duas linhas novas na tabela de licenças. Autor e licença dos dois componentes NÃO foram informados: escreva "não informada, pendente", sem presumir.
+  - Mesma informação em src\pages\creditos.astro. Atualize também a coluna de estado de referencias\21st-dev\LEIA-ME.md e o README.md da raiz.
+
+======================================================================
+6. GITHUB: OS DOIS REPOSITÓRIOS
+======================================================================
+
+O dono autorizou o envio desta versão para os dois:
+  - gapcore -> https://github.com/Gapcore/gapcore-site (privado)
+  - origin  -> https://github.com/iraphazz/gapcore-site (conta pessoal; estava PÚBLICO em 22/12/2026)
+Isto substitui, só para esta entrega, a regra anterior de não enviar nada ao origin.
+
+6.1 Confira com git remote -v que cada nome aponta para o endereço acima. Se não, use o endereço certo.
+6.2 Rode git fetch nos dois. O origin/main (bff3828) é ancestral do gapcore/main (a3f3a9c), então o envio é um avanço simples. Confirme com git merge-base --is-ancestor. Se algum tiver commits novos, não force: relate.
+6.3 Antes do commit, procure segredos (chaves, tokens, senhas, .env) e arquivos acima de 50 MB, no que muda e no histórico que o origin ainda não tem. Se achar segredo, não envie a nenhum dos dois e relate sem mostrar o valor.
+6.4 Só depois de build e verificação passarem: UM commit, mensagem clara em português, e o mesmo commit para os dois:
+      git push gapcore HEAD:main
+      git push origin HEAD:main
+    Nunca use force push. Se um falhar por login ou permissão, conclua o outro e diga o comando exato que falta.
+6.5 Confira com git ls-remote que os dois main têm o mesmo hash. Clone o da Gapcore numa pasta temporária, rode npm ci e npm run build em app\ e apague a pasta.
+6.6 Não mude a visibilidade de nenhum repositório. Sem deploy, Pages, Actions ou domínio.
+
+======================================================================
+7. ENTREGA
+======================================================================
+
+Relatório curto, em português:
+  1. Cartas: como ficaram no desktop e no celular.
+  2. Onda: onde aparece e com que força em cada passo.
+  3. As três correções, com a causa de cada uma.
+  4. Verificação: executado, parcial e não executado.
+  5. GitHub: hash nos dois repositórios, visibilidade de cada um e resultado do clone.
+  6. Pendências.
+  7. Local do backup, das capturas e dos vídeos.

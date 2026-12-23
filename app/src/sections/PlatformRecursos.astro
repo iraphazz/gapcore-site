@@ -7,23 +7,30 @@ const atuais = platform.modulos.filter((m) => m.status !== 'em-breve');
 const proximos = platform.modulos.filter((m) => m.status === 'em-breve');
 ---
 
-<!-- Fechamento dos produtos (Ajuste 5.5.4): recursos, módulos e segurança da Platform, depois do World. O título da
-     Platform entra só como rótulo: o h2 e a âncora #platform continuam na cena dela. -->
-<section class="recursos" aria-labelledby="recursos-rotulo">
-  <div class="container">
-    <p class="recursos__rotulo" id="recursos-rotulo" data-text-blur>{platform.titulo}</p>
-
-    <div class="recursos__lista">
-      {
-        platform.recursos.map((r) => (
-          <div class="recursos__item" data-recurso>
-            <h3 data-text-blur>{r.titulo}</h3>
-            <p data-text-blur>{r.texto}</p>
-          </div>
-        ))
-      }
+<!-- Recursos da Platform em cartas (Ajuste 5.7, engine/fim/cartas.ts), depois do World: cada carta sobe curvada, cheia de
+     luz, e pousa na grade. Os textos existem uma vez só aqui; as tiras que fazem a curva são criadas por script, com
+     aria-hidden. O título da Platform entra só como rótulo: o h2 e a âncora #platform continuam na cena dela. -->
+<section class="recursos" aria-labelledby="recursos-rotulo" data-recursos>
+  <div class="recursos__cena" data-recursos-cena>
+    <div class="recursos__palco" data-recursos-palco>
+      <div class="recursos__luz" aria-hidden="true" data-recursos-luz></div>
+      <p class="recursos__rotulo" id="recursos-rotulo" data-recursos-rotulo>{platform.titulo}</p>
+      <div class="recursos__lista">
+        {
+          platform.recursos.map((r) => (
+            <div class="carta" data-carta>
+              <div class="carta__face" data-carta-face>
+                <h3>{r.titulo}</h3>
+                <p>{r.texto}</p>
+              </div>
+            </div>
+          ))
+        }
+      </div>
     </div>
+  </div>
 
+  <div class="container">
     <div class="recursos__pe">
       <div>
         <p class="recursos__sub" data-text-blur>Módulos</p>

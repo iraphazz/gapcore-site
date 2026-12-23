@@ -84,6 +84,23 @@ html:not(.motion) .world__passos { padding-inline: var(--gutter); }
 .world__voo-alvo { fill: none; stroke: #b880ff; stroke-width: 2; }
 
 .world__globo { position: absolute; max-width: none; pointer-events: none; }
+
+/* Onda de luz: atrás do globo e das letras de trás. onda.ts põe altura (transform), força (opacity) e --abre. */
+.world__onda { position: absolute; top: 0; left: 0; width: 100%; height: 62svh; visibility: hidden; pointer-events: none; }
+.world__onda canvas { display: block; width: 100%; height: 100%; max-width: none; }
+.world__onda:not(.is-gl) canvas { display: none; }
+/* reserva: um traço de luz parado */
+.world__onda:not(.is-gl)::before {
+  content: '';
+  position: absolute;
+  inset: 36% 0;
+  background:
+    radial-gradient(50% 3% at var(--cx, 50%) 50%, rgb(233 220 255 / 0.85), transparent),
+    radial-gradient(48% 22% at var(--cx, 50%) 50%, rgb(184 128 255 / 0.4), transparent),
+    radial-gradient(44% 50% at var(--cx, 50%) 50%, rgb(123 44 191 / 0.4), transparent);
+  transform: scaleX(var(--abre, 1));
+  transform-origin: var(--cx, 50%) 50%;
+}
 .world__ilustracao { font-size: var(--fs-xs); color: var(--c-text-3); text-align: center; }
 .world__ilustracao span {
   display: inline-block;
@@ -180,6 +197,7 @@ html:not(.js) :is(#world-title, .world__passo .platform__tela-titulo) { font-fam
   /* o rodapé vem depois do pin: não aparece durante a passagem */
   .world.is-sobre:not(.is-cheia) .world__rodape { visibility: hidden; }
   .motion .world__3d { display: block; position: absolute; inset: 0; pointer-events: none; }
+  .motion .world__onda { z-index: -1; }
   .motion .world__3d--atras { z-index: 0; }
   .motion .world__device { position: absolute; z-index: 1; }
   .motion .world__globo { inset: 0; z-index: 2; width: 100%; height: 100%; }
@@ -211,7 +229,7 @@ html:not(.js) :is(#world-title, .world__passo .platform__tela-titulo) { font-fam
     white-space: nowrap;
     transform: translate(-50%, -50%);
   }
-  .motion .world__intro .badge { position: absolute; left: calc(100% + 1rem); top: 0; }
+  .motion .world__intro .badge { position: absolute; left: calc(100% + 1rem); top: 0; background: rgb(10 6 18 / 0.9); } /* fundo próprio: a onda passa por trás */
   .motion .world__intro .section-heading__eyebrow { position: absolute; inset: auto 0 calc(5.2rem + 2.4em); }
   .motion .world__intro .section-heading__lead { position: absolute; inset: auto 0 3.6rem; padding-inline: 2rem; }
 
@@ -256,6 +274,7 @@ html:not(.js) :is(#world-title, .world__passo .platform__tela-titulo) { font-fam
   }
   .world__ceu-nevoa { background: radial-gradient(90% 12% at 80% 30%, rgb(123 44 191 / 0.12), transparent 70%); }
   .motion .world__device { visibility: hidden; opacity: 0; }
+  .motion .world__onda { left: 50%; width: 100vw; height: 15rem; margin-left: -50vw; }
   .motion .world__view .device__screen { aspect-ratio: 10 / 9 !important; }
   /* o canvas passa da faixa para cima: é a borda de luz do planeta chegando sobre o fim da Platform */
   .motion .world__globo {

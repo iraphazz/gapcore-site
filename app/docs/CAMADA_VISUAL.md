@@ -31,6 +31,8 @@ Não instalados (proibidos pelo prompt): Tailwind, shadcn, clsx, tailwind-merge,
 | Camadas de Profundidade (`parallax-layers.ts`) | "Parallax Scrolling" (21st.dev), credita "Resource by Osmo" (osmo.supply) | não informada | **pendente**; sem imagens da Osmo |
 | Convergência Tipográfica (`ConvergeText.tsx`, `converge-text.ts`) | "Text Scroll" / Skiper31 (21st.dev) | não informada | **pendente** |
 | Text Blur In (`engine/motion/text-blur.ts`, Ajuste 5.5.2) | "Text Blur In" (21st.dev) | autor e licença não informados | **pendente** |
+| Cartas dos recursos (`engine/fim/cartas.ts`, Ajuste 5.7) | "Card Deal" (21st.dev) | autor e licença: não informada | **pendente** |
+| Onda do World (`engine/world/onda.ts`, Ajuste 5.7) | "Siri Wave", variante "wave" (21st.dev) | autor e licença: não informada | **pendente** |
 
 Aviso MIT do vidro preservado em comentário `/*! … */` (`engine/gl/glass-reveal/NOTICE.ts`, importado por
 `renderer.ts`, `sdf.ts`, `timeline.ts`; o build mantém comentários legais — conferido em `dist/_astro`).
@@ -488,5 +490,57 @@ Chrome isolado, sem interface, D3D11 (RTX 3060); números do servidor de desenvo
 
 O quadro de ~200 ms do título aparece só na primeira visita, sem script associado; na segunda visita da mesma página, nenhum
 quadro passou de 20 ms em 8 s.
+
+**Não testado:** aparelhos reais, leitor de tela, Safari e Firefox.
+
+## 5.7 — Cartas dos recursos e onda do World (2026-12-22)
+
+### Cartas (`engine/fim/cartas.ts`, `PlatformRecursos.astro`)
+- De 768 px para cima: palco preso (sticky) por 2,4 telas. Função pura da rolagem; só a luz que segue o mouse tem rAF, e ele para.
+- As tiras existem apenas para a curva: 12 por carta (10 no celular), uma cópia da face em cada, 48 no total contra ~200 no original. A
+  luz virou um gradiente no fundo da própria face, por isso não há segunda cópia. Só são desenhadas durante o voo.
+- Textos uma vez no HTML; as cópias têm `aria-hidden`. Antes de voar a carta fica com `opacity: 0`, ainda na árvore de acessibilidade.
+- Abaixo de 768 px, ou com menos de 560 px de altura: uma coluna, cada carta pousa em fluxo, sem pin.
+- Movimento reduzido e sem JS: grade pronta e plana, sem telas extras. A parallax antiga (`initRecursos`) foi removida.
+
+### Onda (`engine/world/onda.ts`)
+- WebGL puro, sem dependência nova. No `gl-budget` como `world-onda`, prioridade 15 (globo: 20), preemptível. Sem rAF próprio.
+- Força no desktop: abertura 0,68; passo 1, 0,40; passo 2, 0,30; passos 3 a 6, 0,16; some na saída. No celular: 1 no título, 0,55
+  nos passos do globo, zero com as telas reais. A abertura começou em 0,85 e caiu para dar contraste às letras; o selo Beta ganhou fundo.
+- Alfa pré-multiplicado, ruído leve, resolução 0,65 (0,5 no celular e em B2) com DPR até 1,5. O shader compila com o globo, longe da cena.
+- Reserva em CSS (traço de luz parado) sem WebGL, com contexto perdido, shader com erro ou, no celular, abaixo de 50 FPS.
+
+### Correções e causas
+| Problema | Causa | Correção |
+|---|---|---|
+| Rodapé do World por cima da tela do CRM | o rodapé subia por margem negativa enquanto a tela, presa, ainda estava legível | a tela sobe junto com a página, e o rodapé vem abaixo dela |
+| Corte e fio interrompido entre Como trabalhamos e Contato | o canvas terminava com o palco (`overflow: hidden` e máscara em 82%) | canvas de 160% da altura, sem recorte; o fio se dissolve antes de o título do Contato se formar |
+| Fio sobre os textos no celular | especificidade do CSS anulava o recuo | já estava corrigido no código da 5.6; a captura apontada era anterior. Conferido de novo, sem mudança |
+
+### Validação
+Chrome isolado, sem interface, D3D11 (RTX 3060), servidor de desenvolvimento. Capturas em `capturas-camada-visual/cards-onda-5.7/`.
+
+| Item | Status | Resultado |
+|---|---|---|
+| Build e tipos | ok | 0 erros; JS inicial 83 KB gzip |
+| World → Contato a cada 0,2 tela, ida e volta, 1440 e 390 | ok | nenhuma tela vazia, corte ou texto sobre texto |
+| Cartas em 1920, 1440, 1024, 768, 390, 360 | ok | nenhum texto cortado, largura da página igual à da tela |
+| Contraste com a onda, 1440, pior ponto de 10 a 14 instantes | ok | letras do título 3,6 (texto grande, mínimo 3); selo Beta 6,7; textos dos passos 5,3 |
+| Contraste em 390 | parcial | conferido a olho: a onda não passa atrás de nenhum texto |
+| Contexto WebGL perdido e devolvido | ok | entra a reserva, a onda volta; 0 desenhos fora da cena |
+| Reduzido, sem JS, `?nogl` | ok | textos visíveis, sem rolagem lateral |
+| Teclado, âncoras, árvore de acessibilidade | ok | cada recurso aparece uma vez |
+| Globo e voo até o Kanban | ok | desvio de até 0,5 px |
+| Memória, cenas, Lenis, console | ok | 32,5 → 33,0 MB em 3 voltas; pico 2; 1 Lenis; console limpo |
+| Regressão de Hero, Soluções, Platform, Contato | ok | conferida a olho |
+
+| FPS (pior quadro) | 5.6, 1440 | 5.7, 1440 | 5.6, 390 | 5.7, 390 |
+|---|---|---|---|---|
+| Título do World, primeira visita | 156 (200 ms) | 152 a 156 (185 a 285 ms) | 156 (194 ms) | 157 (182 ms) |
+| World → recursos | 160 (55 ms) | 154 a 161 (42 a 176 ms) | 130 (24 ms) | 145 a 151 (36 ms) |
+
+**Engasgos na primeira passagem:** medindo só o trecho das cartas em 1440, há 4 quadros de 75 a 255 ms antes do título (o código da 5.6
+tem os mesmos) e 2 novos, de ~95 e ~180 ms, durante o voo. Não há script nesses quadros, e reduzir de 16 para 12 tiras não mudou o
+tempo. A causa exata não foi isolada. Na segunda passagem, no máximo um ou dois quadros lentos.
 
 **Não testado:** aparelhos reais, leitor de tela, Safari e Firefox.

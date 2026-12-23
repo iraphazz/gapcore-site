@@ -39,9 +39,10 @@
 
 /* Desktop com movimento: a seção é alta e o palco fica preso (sticky, sem pin do GSAP). */
 @media (min-width: 1024px) {
-  .motion .processo { height: calc((1 + var(--processo-telas, 2.8)) * 100svh); padding: 0; overflow: visible; }
-  .motion .processo__palco { position: sticky; top: 0; height: 100svh; min-height: 34rem; overflow: hidden; }
-  .motion .processo__fio-luz { display: block; position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(#000 82%, transparent); }
+  .motion .processo { height: calc((1 + var(--processo-telas, 2.8)) * 100svh); padding: 0; } /* overflow-x: clip não prende o sticky */
+  /* o canvas passa 60% da tela para baixo do palco: o fio e o halo atravessam a divisa e se apagam já dentro do Contato */
+  .motion .processo__palco { position: sticky; top: 0; height: 100svh; min-height: 34rem; }
+  .motion .processo__fio-luz { display: block; position: absolute; inset: 0; width: 100%; height: 160%; pointer-events: none; mask-image: linear-gradient(#000 70%, transparent); }
   .motion .processo__conteudo { position: relative; height: 100%; }
   .motion .processo .section-heading { position: absolute; inset: calc(var(--header-h) + 7svh) 0 auto; max-width: none; margin: 0; justify-items: center; text-align: center; }
   .motion .processo .section-heading__title { justify-content: center; font-size: var(--fs-h3); letter-spacing: var(--tracking-title); }

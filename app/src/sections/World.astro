@@ -29,6 +29,8 @@ const n2 = (i: number) => String(i + 1).padStart(2, '0');
 
     <div class="world__cena" data-world-cena>
       <div class="world__view" data-world-view>
+        <!-- Onda de luz atrás do globo (engine/world/onda.ts); sem WebGL, um traço de luz em CSS -->
+        <div class="world__onda" aria-hidden="true" data-world-onda></div>
         <div class="world__device" data-world-device>
           <DeviceFrame label="Telas reais do GAPCORE World" ratio={RATIO}>
             <Fragment slot="bar">

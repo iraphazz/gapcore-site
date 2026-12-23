@@ -79,8 +79,10 @@ export const WORLD_LIGHT = {
     passos: [1.2, 2, 1.1, 1, 1.1, 1.5],
     /** Fim do passo 2: o globo se encaixa na tela real. */
     encaixe: 0.42,
-    /** Depois do passo 6: a tela recua enquanto o rodapé do World e os recursos da Platform sobem por cima. */
+    /** Depois do passo 6: a tela recua e sobe junto com a página; o rodapé do World vem logo abaixo dela. */
     saida: 0.75,
+    /** Onda atrás do globo: quando ela cresce, e a força na abertura, nos passos 1 e 2 e com as telas reais. */
+    onda: { abre: [0.85, 1.4], abertura: 0.68, passos: [0.4, 0.3], telas: 0.16 },
     ancora: 1.5,
   },
 } as const;

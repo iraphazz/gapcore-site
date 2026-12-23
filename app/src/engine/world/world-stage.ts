@@ -7,6 +7,7 @@ import { createDepthLayers } from '../motion/parallax-layers';
 import { requestRefresh } from '../motion/refresh';
 import { createTextBlur, type TextBlur } from '../motion/text-blur';
 import type { Globe, GlobeView } from './globe';
+import { createOnda } from './onda';
 import { createTitle3D, type Title3D } from './title3d';
 import { createScreens } from './world-screens';
 
@@ -83,6 +84,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
   const barSelo = q('[data-world-bar-selo]');
   const indice = q('[data-world-indice]');
   const anuncio = q('[data-world-anuncio]');
+  const ondaEl = q('[data-world-onda]');
   const atras = q('[data-world-atras]');
   const frente = q('[data-world-frente]');
   const passos = all('[data-world-passo]');
@@ -165,6 +167,11 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     }),
   );
 
+  /* ── Onda atrás do globo: sem rAF próprio, desenhada em spin() ───────── */
+  const celular = matchMedia('(max-width: 1023px)');
+  const onda = ondaEl ? createOnda(ondaEl, () => celular.matches) : null;
+  cleanups.push(() => onda?.destroy());
+
   /* ── Globo: carregamento por proximidade e giro ocioso ──────────────── */
   let globe: Globe | null = null;
   let loading = false;
@@ -195,6 +202,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       drawGlobe();
     }
     titulos.forEach((x) => x.live(now));
+    onda?.draw(now);
     raf = requestAnimationFrame(spin);
   };
   const startSpin = () => {
@@ -216,7 +224,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       console.warn('[world] globo ilustrado indisponível', err);
     }
   }
-  const perto = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (perto.disconnect(), void loadGlobe(), screens.prepare()), { rootMargin: '250% 0px' });
+  const perto = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (perto.disconnect(), void loadGlobe(), onda?.prepare(), screens.prepare()), { rootMargin: '250% 0px' });
   const naTela = new IntersectionObserver((e) => {
     visible = e[e.length - 1]!.isIntersecting;
     if (visible) startSpin();
@@ -245,6 +253,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     canvas.style.clipPath = '';
     vista = () => null;
     girando = false;
+    onda?.set({ cx: 0, cy: 0, forca: 0, abre: 0 });
   };
   const heading = (s: string) => intro.querySelector<HTMLElement>(s)!;
   const textos = () => ({ eyebrow: createTextBlur(heading('.section-heading__eyebrow')), lead: createTextBlur(heading('.section-heading__lead')), passos: partes.map((p) => createTextBlur(p.texto)) });
@@ -272,6 +281,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
     const E1 = inicio[2]!;
     const E0 = E1 - E;
     const [T0, T1, T2, T3] = cfg.titulo;
+    const a1Onda = cfg.afasta[1]; // até aqui o globo ainda está subindo: a onda já nasce na altura do título
     // sem a sequência presa da Platform não há sobreposição
     if (document.querySelector('.platform.is-pin')) {
       section.style.setProperty('--sobre', String(1 + sobre));
@@ -311,6 +321,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       tela = rel(box);
       screens.measure();
       titulos.forEach((x) => x.measure());
+      onda?.resize();
     };
 
     /** Globo inteiro da abertura e o dos passos 1 e 2 (na área da moldura). */
@@ -394,6 +405,19 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       blur.eyebrow.setProgress(lin(t, T1 - 0.18, T1));
       blur.lead.setProgress(lin(t, T1 - 0.1, T1 + 0.12));
 
+      // onda: forte em "GAPCORE World"; depois segue o globo, mais fraca, e quase some atrás das telas
+      const o = cfg.onda;
+      const [p1, p2] = o.passos;
+      onda?.set({
+        cx: g ? g.cx : palco.left + palco.width / 2,
+        cy: t < a1Onda ? H * 0.47 : g ? g.cy : palco.top + palco.height / 2,
+        abre: ease(t, o.abre[0], o.abre[1]),
+        forca:
+          ease(t, o.abre[0], o.abre[0] + 0.25) *
+          keys(t, [[T2, o.abertura], [abertura + 0.3, p1], [inicio[1]! + 0.4, p2], [E1, o.telas]]) *
+          (1 - lin(t, FIM, FIM + 0.5 * cfg.saida)),
+      });
+
       // passo ativo
       let i = 0;
       while (i < N - 1 && t >= inicio[i + 1]!) i++;
@@ -403,7 +427,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       setSeloDe(t < E1 - 0.1 * E);
       barras.forEach((b, j) => (b.style.transform = `scaleX(${t < abertura ? 0 : j < i ? 1 : j > i ? 0 : f})`));
       const recua = lin(t, FIM, FIM + cfg.saida);
-      opacity(indice, lin(t, abertura, abertura + 0.12) * (1 - lin(recua, 0, 0.3)));
+      opacity(indice, lin(t, abertura, abertura + 0.12) * (1 - lin(recua, 0, 0.12)));
       passos.forEach((li, k) => {
         const { a, sai, fim } = janela(k);
         const on = t >= a && t < fim;
@@ -421,8 +445,9 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
 
       // moldura: inteira antes de o globo se limitar a ela
       const d = ease(t, E0 + 0.12 * E, E0 + 0.46 * E);
-      opacity(device, d * (1 - 0.94 * ease(recua, 0.08, 0.75)));
-      device.style.transform = recua ? `translateY(${(-0.05 * H * recua).toFixed(1)}px) scale(${(1 - 0.34 * smooth(recua)).toFixed(4)})` : '';
+      opacity(device, d * (1 - ease(recua, 0.3, 1)));
+      // na saída a tela sobe junto com a página, presa pela borda de baixo: o rodapé vem abaixo dela, nunca por cima
+      device.style.transform = recua ? `translateY(${(FIM * H - t * H).toFixed(1)}px) scale(${(1 - 0.3 * smooth(recua)).toFixed(4)})` : '';
       opacity(legenda, lin(t, 0.55, 0.75) * (1 - lin(t, E1 - 0.24 * E, E1)));
     };
 
@@ -510,6 +535,7 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       fimPassos = passos[N - 1]!.getBoundingClientRect().bottom + scroll - vh() * 0.75;
       screens.measure();
       titulos.forEach((x) => x.measure());
+      onda?.resize();
     };
 
     const update = (self: ScrollTrigger) => {
@@ -555,6 +581,12 @@ export function initWorldStage({ reduced }: { reduced: boolean }): (() => void) 
       vista = globo;
       drawGlobe();
       const d = ease(s, mix(E0, E1, 0.12), mix(E0, E1, 0.46));
+      onda?.set({
+        cx: c.width / 2,
+        cy: palco.top + palco.height / 2 + (canvas.offsetTop || 0),
+        abre: ease(entra, 0.75, 1),
+        forca: ease(entra, 0.75, 0.95) * (1 - 0.45 * ease(s, linha[0]!, linha[1]!)) * (1 - ease(s, E0, mix(E0, E1, 0.6))),
+      });
       opacity(device, d);
       opacity(legenda, lin(entra, 0.75, 1) * (1 - lin(s, mix(E0, E1, 0.1), mix(E0, E1, 0.5))));
 

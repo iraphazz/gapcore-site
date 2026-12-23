@@ -1,22 +1,131 @@
-/* Recursos, módulos e segurança da Platform, depois do World: textos soltos, separados por espaço e fios. */
+/* Recursos da Platform em cartas (Ajuste 5.7), depois do World, e os módulos e a segurança em textos soltos.
+   Base (sem JS e com movimento reduzido): grade pronta, plana, em fluxo. */
 .recursos {
+  --carta-vao: clamp(0.875rem, 1.4vw, 1.375rem);
+  --carta-luz: #8436c9; /* entre --c-violet e --c-violet-deep: branco sobre ela passa de 5:1 */
   position: relative;
   z-index: 4; /* sobe por cima da cena do World, que está saindo */
   padding-block: var(--s-7) var(--s-9);
 }
+.recursos__palco { position: relative; padding-inline: var(--gutter); }
+.recursos__luz { display: none; }
 .recursos__rotulo {
-  font-size: var(--fs-h3);
+  margin-bottom: var(--s-6);
+  font-size: var(--fs-h2);
   font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
   letter-spacing: var(--tracking-title);
+  text-align: center;
 }
 .recursos__lista {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-8) clamp(3rem, 8vw, 9rem);
-  margin-top: var(--s-8);
+  grid-auto-rows: 1fr;
+  gap: var(--carta-vao);
+  width: min(100%, 70rem);
+  margin-inline: auto;
 }
-.recursos__item h3 { margin-bottom: var(--s-3); font-size: clamp(1.375rem, 1rem + 1.3vw, 2.125rem); line-height: var(--lh-snug); letter-spacing: var(--tracking-title); }
-.recursos__item p { max-width: 34rem; color: var(--c-text-2); }
+.carta { --fill: 0; position: relative; display: grid; }
+.carta__face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-6);
+  min-height: 15rem;
+  padding: clamp(1.5rem, 2.4vw, 2.25rem);
+  border: 1px solid rgb(233 220 255 / 0.17);
+  border-radius: var(--r-xl);
+  /* a luz enche a carta a partir do canto de cima, à direita, e escoa de volta para ele */
+  background:
+    radial-gradient(circle at 100% 0%, var(--carta-luz) calc(var(--fill) * 150% - 40%), transparent calc(var(--fill) * 150%)),
+    linear-gradient(155deg, #1b1129, #0f0919 70%);
+  background-origin: border-box;
+}
+.carta__face h3 { max-width: 15em; font-size: clamp(1.5rem, 1.05rem + 1.2vw, 2.25rem); line-height: 1.14; letter-spacing: var(--tracking-title); text-wrap: balance; }
+.carta__face p { max-width: 30rem; font-size: clamp(1rem, 0.9rem + 0.35vw, 1.1875rem); line-height: 1.5; color: #f1ebf9; }
+
+/* As tiras da curva: só existem durante o voo (display: none quando a carta está plana ou fora da cena). */
+.carta__tiras { display: none; position: absolute; inset: 0; user-select: none; pointer-events: none; }
+.carta.is-voando .carta__tiras { display: block; }
+.carta.is-voando > .carta__face { opacity: 0; } /* o texto real continua na árvore de acessibilidade */
+.carta__tiras,
+.carta__tira,
+.motion .carta { transform-style: preserve-3d; }
+.carta__tira { position: absolute; top: 0; height: 100%; }
+.carta__tira--d { left: 100%; width: 100%; transform-origin: 0 50%; transform: rotateY(calc(var(--r) * 1deg)); }
+.carta__tira--e { right: 100%; width: 100%; transform-origin: 100% 50%; transform: rotateY(calc(var(--l) * -1deg)); }
+.carta__tiras > .carta__tira--d { left: 50%; width: var(--tira-w); transform: rotateY(calc(var(--r) * 0.5deg)); }
+.carta__tiras > .carta__tira--e { right: 50%; width: var(--tira-w); transform: rotateY(calc(var(--l) * -0.5deg)); }
+/* cada tira passa 1 px por baixo da seguinte, para não abrir emenda */
+.carta__corte { position: absolute; inset: 0; overflow: hidden; }
+.carta__tira--d > .carta__corte { right: -1px; }
+.carta__tira--e > .carta__corte { left: -1px; }
+.carta__tiras > .carta__tira--d > .carta__corte { left: -1px; } /* e a emenda do meio */
+.carta__corte > .carta__face { position: absolute; top: 0; width: var(--carta-w); height: 100%; min-height: 0; }
+.carta__corte > .carta__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(270deg, rgb(4 2 8 / var(--edge-r)), transparent 45%),
+    linear-gradient(90deg, rgb(4 2 8 / var(--edge-l)), transparent 45%),
+    rgb(4 2 8 / var(--sombra));
+}
+
+/* Tablet e desktop com movimento: palco preso (sticky), cartas uma por vez. */
+@media (min-width: 768px) and (min-height: 560px) {
+  .motion .recursos { padding-top: 0; }
+  .motion .recursos__cena { height: calc((1 + var(--cartas-telas, 2.4)) * 100svh); }
+  .motion .recursos__palco {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-items: center;
+    height: 100svh;
+    padding-top: var(--header-h);
+    overflow: clip;
+  }
+  .motion .recursos__rotulo {
+    position: absolute;
+    inset: calc(50% + var(--header-h) / 2) 0 auto;
+    margin: 0;
+    font-size: clamp(2.75rem, 6vw, 5.5rem);
+    translate: 0 -50%;
+  }
+  .motion .recursos__lista {
+    width: min(100%, 70rem, calc((100svh - var(--header-h) - 6.5rem - var(--carta-vao)) / 1.2 * 2 + var(--carta-vao)));
+    transform-style: preserve-3d;
+  }
+  .motion .carta__face { min-height: 0; }
+  .motion .carta { aspect-ratio: 1 / 0.6; }
+  /* a luz atrás da grade, que aparece nos vãos; some antes das bordas do palco */
+  .motion .recursos__luz {
+    display: block;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(circle 34vmax at var(--gx, 50%) var(--gy, 52%), rgb(184 128 255 / 0.75), rgb(157 78 221 / 0.42) 42%, transparent 70%);
+    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  }
+}
+/* o título já aponta enquanto o rodapé do World ainda está na tela */
+@media (min-width: 1024px) and (min-height: 560px) {
+  .motion .recursos__cena { margin-top: -18svh; }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 560px) {
+  .motion .recursos__lista { width: 100%; }
+  .motion .carta { aspect-ratio: auto; min-height: 18rem; }
+}
+@media (max-width: 767px), (max-height: 559px) {
+  .motion .recursos { overflow-x: clip; }
+}
+@media (max-width: 767px) {
+  .recursos__lista { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .carta__face { min-height: 13rem; gap: var(--s-5); }
+}
+
 .recursos__pe {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -31,16 +140,10 @@
 .recursos__seguranca { max-width: 34rem; justify-self: end; font-size: var(--fs-sm); color: var(--c-text-2); }
 .recursos__seguranca strong { color: var(--c-text); font-weight: var(--fw-semibold); }
 
-/* colunas desencontradas: os quatro recursos chegam de profundidades diferentes (engine/fim/fim-stage.ts) */
-@media (min-width: 1024px) {
-  .recursos__item:nth-child(even) { margin-top: 6rem; }
-  .recursos__item:nth-child(odd):not(:first-child) { margin-top: -2rem; }
-}
 @media (max-width: 1023px) {
   .recursos__pe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recursos__seguranca { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 767px) {
-  .recursos__lista { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
   .recursos__pe { gap: var(--s-6) var(--s-5); margin-top: var(--s-8); }
 }

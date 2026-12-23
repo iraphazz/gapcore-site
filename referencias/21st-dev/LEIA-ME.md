@@ -1,6 +1,6 @@
 # Referências originais do 21st.dev: GAPCORE V2
 
-Esta pasta guarda os prompts e códigos **originais e completos** dos 8 componentes selecionados no 21st.dev.
+Esta pasta guarda os prompts e códigos **originais e completos** dos 10 componentes selecionados no 21st.dev.
 
 - Os arquivos não foram resumidos, reescritos nem corrigidos.
 - São apenas para consulta. **Não** são código do site e não devem ser importados.
@@ -10,12 +10,14 @@ Esta pasta guarda os prompts e códigos **originais e completos** dos 8 componen
 |---|---|---|---|
 | `warp-carousel.txt` | Warp Carousel (Louis Studios, MIT) | React, WebGL2 | **Já portado** (`app/src/engine/warp/`). Preservar |
 | `scroll-gradient-reveal.txt` | Scroll Gradient Reveal (Cycloto, MIT) | React | **Já portado** (`app/src/engine/light/`). Preservar |
-| `liquid-glass-logo-reveal.txt` | Liquid Glass Logo Reveal (shader de zanwei/glass-icon-reveal, MIT) | React, WebGL2 | A implementar |
-| `shader-animation.txt` | Shader Animation | React, Three.js | A implementar |
-| `container-scroll-animation.txt` | Container Scroll Animation (Aceternity) | React, Framer Motion | A implementar |
-| `parallax-scrolling.txt` | Parallax Scrolling (recurso Osmo) | React, GSAP, Lenis | A implementar |
-| `text-scroll-animation.txt` | Text Scroll Animation (Skiper31) | React, Framer Motion, Lenis | A implementar |
-| `text-blur-in.txt` | Text Blur In (autor e licença não informados no material) | React, Motion (`motion/react`) | A implementar (Ajuste 5.5.2) |
+| `liquid-glass-logo-reveal.txt` | Liquid Glass Logo Reveal (shader de zanwei/glass-icon-reveal, MIT) | React, WebGL2 | **Adaptado** (`app/src/engine/gl/glass-reveal/`) |
+| `shader-animation.txt` | Shader Animation | React, Three.js | **Adaptado** (`app/src/engine/gl/light-field-shader.ts`) |
+| `container-scroll-animation.txt` | Container Scroll Animation (Aceternity) | React, Framer Motion | **Adaptado** (`PerspectiveStage.tsx`) |
+| `parallax-scrolling.txt` | Parallax Scrolling (recurso Osmo) | React, GSAP, Lenis | **Adaptado** (`app/src/engine/motion/parallax-layers.ts`) |
+| `text-scroll-animation.txt` | Text Scroll Animation (Skiper31) | React, Framer Motion, Lenis | **Adaptado** (`app/src/engine/motion/converge-text.ts`) |
+| `text-blur-in.txt` | Text Blur In (autor e licença não informados no material) | React, Motion (`motion/react`) | **Adaptado** (`app/src/engine/motion/text-blur.ts`, Ajuste 5.5.2) |
+| `card-deal.txt` | Card Deal (autor e licença não informados no material) | React | **Adaptado** (`app/src/engine/fim/cartas.ts`, Ajuste 5.7) |
+| `siri-wave.txt` | Siri Wave (autor e licença não informados no material) | React, WebGL | **Adaptado** (`app/src/engine/world/onda.ts`, só a variante "wave", Ajuste 5.7) |
 
 Os hashes completos estão em `SHA256.txt`.
 
@@ -39,4 +41,4 @@ As linhas ficam como chegaram. Estes avisos não alteram nada nos arquivos.
 
 ## Material faltando
 
-Nenhum. Os 8 originais estão completos.
+Nenhum. Os 10 originais estão completos.
